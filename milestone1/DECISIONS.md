@@ -1,0 +1,33 @@
+# DECISIONS.md
+
+Architectural decision log. Newest at the bottom. Each entry: date, decision, context, alternatives, reason.
+
+## D-001 · 2026-11-09 · Deterministic code owns access, dates and money
+- **Decision:** Identity, authorization, policy-period checks and all monetary arithmetic run in plain code before and around any agent. The model never computes them.
+- **Context:** The brief fixes this as a constraint. A model reading "status: Active" can be wrong when the policy term has actually ended.
+- **Alternatives considered:** Ask the model to check dates and compute the repair/total-loss figures; enforce access through the system prompt.
+- **Reason:** Code is testable and exact; a prompt is not a security boundary. Dates and money must be right every time, and access control must be provable in the audit trail.
+
+## D-002 · 2026-11-10 · Every model judgment cites clause or document evidence
+- **Decision:** Agents return typed output (schema-validated) in which each judgment lists the clause IDs and document references relied on. Retrieval over the policy corpus returns clause IDs that appear in the output.
+- **Context:** Adjusters and auditors must check the reasoning; today it is invisible.
+- **Alternatives considered:** Free-text explanation without citations; citing only the policy name.
+- **Reason:** Citations make output verifiable and make the evaluation gate able to check whether the cited clause was actually retrieved. They also distinguish model judgment from deterministic output.
+
+## D-003 · 2026-11-10 · Fraud routing is a model assessment of narrative consistency, not a score threshold
+- **Decision:** The fraud agent assesses consistency across the narrative, documents and claim history and returns a reasoned route/no-route recommendation. Any numeric score is supporting evidence only, never the sole trigger.
+- **Context:** Threshold referral treats a 2:14 AM unwitnessed loss with a contradictory medical note like any other claim; fraud turns on consistency, not on a number.
+- **Alternatives considered:** Extend the existing rule table; hybrid rules for hard signals plus a model.
+- **Reason:** Rule tables cannot read a narrative. We keep deterministic checks for hard facts (lapsed policy, duplicate claim ID) and use the model for consistency, with a human confirming.
+
+## D-004 · 2026-11-11 · Human adjuster confirms every outcome
+- **Decision:** The system produces a recommendation. Nothing is written back to claims management as final until a licensed adjuster confirms it.
+- **Context:** Regulatory accountability sits with a licensed adjuster; the brief requires it.
+- **Alternatives considered:** Auto-approve low-risk claims below a value threshold.
+- **Reason:** Keeps accountability clear and lets us measure adjuster confirmation rate (success criterion 3). Auto-approval can be revisited after trust is shown.
+
+## D-005 · 2026-11-11 · All client systems accessed through one authenticated service
+- **Decision:** A single participant-owned service with auth wraps claims management, the document store and policy administration. Agents call only this service.
+- **Context:** Access control must run before any agent and every call must be audit-logged.
+- **Alternatives considered:** Give each agent direct credentials for each system.
+- **Reason:** One enforcement point, one audit trail, and agents cannot bypass authorization.
