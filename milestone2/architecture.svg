@@ -22,7 +22,7 @@
   <rect x="230" y="44" width="390" height="800" rx="12" fill="#eaf1f8" stroke="#2b5d8a" stroke-width="2"/>
   <text x="246" y="62" class="h" fill="#2b5d8a" style="fill:#2b5d8a">DETERMINISTIC CODE (no model)</text>
   <rect x="680" y="250" width="260" height="390" rx="12" fill="#fdf0e0" stroke="#c77a1a" stroke-width="2"/>
-  <text x="696" y="270" class="h" style="fill:#c77a1a">MODEL JUDGMENT (Agents SDK)</text>
+  <text x="696" y="270" class="h" style="fill:#c77a1a">MODEL JUDGMENT (LangGraph)</text>
   <rect x="1000" y="44" width="220" height="460" rx="12" fill="#f5f5f5" stroke="#888" stroke-width="1.5" stroke-dasharray="6 4"/>
   <text x="1012" y="62" class="h" style="fill:#555">CLIENT SYSTEMS (synthetic)</text>
 

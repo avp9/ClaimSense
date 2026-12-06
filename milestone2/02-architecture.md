@@ -29,7 +29,7 @@ flowchart LR
     FIN["Decision finalizer\nidempotent write after confirmation"]:::det
   end
 
-  subgraph MODEL["MODEL JUDGMENT (OpenAI Agents SDK, typed outputs, cited)"]
+  subgraph MODEL["MODEL JUDGMENT (LangGraph, typed outputs, cited)"]
     direction TB
     A1["1 Reader\nsummarise file, find contradictions"]:::model
     A2["2 Coverage\nclauses + wording"]:::model
@@ -95,3 +95,37 @@ flowchart LR
 
 ## Deployment view (AWS)
 Container image on ECR → ECS Fargate service behind an ALB (TLS) · Secrets Manager for keys · CloudWatch Logs, metrics, dashboard and alarm · audit logs to an S3 bucket with object lock · OpenSearch or pgvector for the clause index · GitHub Actions CI building and pushing the image only when the evaluation gate passes.
+
+## Tech stack
+Items marked **(stated)** come from this document, the contracts or the pricing model. Items marked **(proposed)** are choices made here to fill a gap and need sign-off.
+
+| Layer | Choice | Status | Why |
+|---|---|---|---|
+| Language | Python 3.11+ | stated (contracts and fixtures are Python) | One language for service, rules, agents and evaluation |
+| Contracts and validation | Pydantic v2 (`extra="forbid"`, frozen, money in integer cents) | stated | Same models define client-system calls and model outputs |
+| API service | FastAPI on Uvicorn | proposed | Native Pydantic models; gateway dependencies enforce authN/authZ on every route |
+| Authentication | Bearer tokens (JWT) verified in the gateway; roles and claim entitlement from the token and a claim-assignment lookup | proposed | Identity is checked in code before any agent runs |
+| Rules engine | Plain Python functions, in-process, with unit tests | stated (code, not model) | Dates, money and the fault-rule table must be exact and testable |
+| Agent orchestration | LangGraph `StateGraph`: Reader → Coverage → Risk → Drafter as nodes over a typed Pydantic state; structured output on each node | stated | Explicit graph makes the fixed four-step order, retries and the validator fallback visible and testable |
+| Model | One OpenAI model via `langchain-openai` (`ChatOpenAI`, structured output), version pinned by the Week 3 token and accuracy measurements | proposed | Pricing assumes about 15k tokens in and 3k out per claim; re-validate at Week 3 |
+| Retrieval | pgvector on PostgreSQL (alternative: OpenSearch) | stated as either/or; pgvector proposed | Clause corpus is small; reuses the one database, so fewer moving parts |
+| Application database | PostgreSQL (Amazon RDS) for idempotency keys and stored responses (7-day retention), decision versions and evaluation results | proposed | Needs transactions for same-key replay and conflict checks |
+| Audit store | Append-only logs to S3 with object lock, 12-month retention | stated (S3 object lock; retention from the SOW) | Tamper-evident record of every granted and denied call |
+| Client-system access | Typed client adapters per system (claims, documents, policy) with synthetic fixtures behind the same interface | stated (fixtures behind contracts) | Build proceeds if client access is delayed (risk R4) |
+| Adjuster console | Server-rendered web page (Jinja + HTMX) or a small React app | proposed | Small surface: view recommendation, confirm or override |
+| Packaging | Docker image in ECR | stated | |
+| Hosting | ECS Fargate behind an ALB with TLS | stated | |
+| Secrets | AWS Secrets Manager (model API key, database credentials, token signing key) | stated | No secrets in the image or repo |
+| Tracing and evaluation | LangSmith: traces for every graph run (node inputs, outputs, tokens, latency) and the 150-case suite as a LangSmith dataset with experiment comparison | stated | Per-node token and latency data feeds the Week 3 pricing check and the CI gate |
+| Observability | CloudWatch Logs, metrics, dashboard and alarm; structured JSON logs carrying a request ID | stated | Supports the operability and incident-drill acceptance criterion |
+| CI/CD | GitHub Actions: lint, type-check, unit tests, then the 150-case evaluation gate; image is pushed only if the gate passes | stated | Quality gate blocks regressions in accuracy or latency |
+| Testing | pytest for unit and contract tests; an evaluation harness that scores outcome, citation validity and routing recall | proposed | Matches the measured targets in the success criteria |
+| Tooling | ruff, mypy, pre-commit | proposed | Cheap consistency checks |
+
+### Decisions still open
+1. **OpenAI model and version.** LangGraph does not supply a model; the provider is OpenAI. Pin the specific model after Week 3 measurements; the pricing model assumes $0.15 per claim.
+2. **pgvector or OpenSearch.** Default to pgvector unless the real corpus is too large or needs hybrid search.
+3. **Console technology.** Server-rendered unless the client wants richer interaction.
+4. **Identity provider.** Whether tokens come from the client's SSO or are issued by a stub for the build.
+5. **Model data terms.** OpenAI's API no-training terms must be confirmed before any real data is used (from the SOW).
+6. **LangSmith data handling.** Traces contain full prompts and claim text. Synthetic data only for the build; for real data, use a self-hosted deployment or mask inputs before tracing, and confirm retention terms.

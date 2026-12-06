@@ -8,7 +8,7 @@ Cut the first pass on a motor claim from hours to minutes, record the reasoning,
 
 ## 2. Scope
 **In scope**
-1. A four-agent pipeline (read the file, check coverage, assess risk, draft the decision) on the OpenAI Agents SDK with strictly typed outputs.
+1. A four-agent pipeline (read the file, check coverage, assess risk, draft the decision) on LangGraph with strictly typed outputs, traced and evaluated in LangSmith.
 2. Four decision outcomes: **approve, deny, flag, route** (route = to fraud / special investigations). Every outcome is a recommendation that an adjuster confirms.
 3. Integration with three client systems: claims management, document store, policy administration (contracts in `04-system-contracts.md`).
 4. Retrieval over the policy clause corpus, with clause identifiers cited in every coverage judgment.
@@ -45,7 +45,7 @@ Measured targets (from the success criteria): decision accuracy ≥ 90%, p95 lat
 ## 6. Data handling
 - **Synthetic data only.** No production or personally identifiable data is introduced at any stage. Real data requires a written change order and a separate data protection review.
 - **Isolation:** the service runs in a client-designated AWS account and region; data stays in that region.
-- **Third-party model:** only synthetic claim text is sent to the model API; the provider confirms the API's no-training-on-customer-data terms before any real data use.
+- **Third-party model:** only synthetic claim text is sent to the model API; the provider confirms the OpenAI API's and LangSmith's no-training-on-customer-data terms before any real data use.
 - **Access:** least privilege; every call to a client system is audit-logged with user, action, resource and outcome; logs retained 12 months.
 - **Secrets** are held in AWS Secrets Manager, never in code or prompts.
 - **Deletion:** synthetic data and the AWS environment are removed within 30 days of handover on request.
