@@ -8,23 +8,25 @@ Cut the first pass on a motor claim from hours to minutes, record the reasoning,
 
 ## 2. Scope
 **In scope**
-1. A four-agent pipeline (read the file, check coverage, assess risk, draft the decision) on LangGraph with strictly typed outputs, traced and evaluated in LangSmith.
+1. A four-agent pipeline (read the file, check coverage, assess risk, draft the decision) on LangGraph with strictly typed outputs, calling OpenAI `gpt-4o-mini` (the model name is a configuration setting), traced and evaluated in LangSmith.
 2. Four decision outcomes: **approve, deny, flag, route** (route = to fraud / special investigations). Every outcome is a recommendation that an adjuster confirms.
-3. Integration with three client systems: claims management, document store, policy administration (contracts in `04-system-contracts.md`).
-4. Retrieval over the policy clause corpus, with clause identifiers cited in every coverage judgment.
+3. Integration with three client systems: claims management, document store, policy administration (contracts in `05-system-contracts.md`).
+4. Retrieval over the policy clause corpus (pgvector on PostgreSQL), with clause identifiers cited in every coverage judgment.
 5. Deterministic code for identity, access control, policy dates and all monetary calculation, run before any agent.
-6. An authenticated service, audit trail, adjuster console, evaluation suite (150 cases), CI with an evaluation gate, AWS deployment, operational dashboard, incident drill, runbook and handover pack.
+6. An authenticated Python service (FastAPI, Pydantic contracts), audit trail, adjuster console, evaluation suite (150 cases), CI with an evaluation gate, AWS deployment, operational dashboard, incident drill, runbook and handover pack.
 
-**Out of scope:** paying or settling claims; underwriting; customer-facing messaging; production or personally identifiable data; integration with systems beyond the three named; model fine-tuning; 24/7 support after handover (optional retainer in the pricing model).
+**Technology baseline.** Python 3.11+, FastAPI, Pydantic v2, LangGraph, LangSmith, OpenAI `gpt-4o-mini`, PostgreSQL with pgvector, Docker, and AWS (ECR, ECS Fargate, ALB, Secrets Manager, CloudWatch, S3 with object lock), with GitHub Actions for CI. The full list, with choices still open, is in the Tech stack section of `02-architecture.md`.
+
+**Out of scope:** paying or settling claims; underwriting; customer-facing messaging; production or personally identifiable data; integration with systems beyond the three named; model fine-tuning; changing the model provider (switching between OpenAI models is a configuration change and is in scope); 24/7 support after handover (optional retainer in the pricing model).
 
 ## 3. Deliverables by week
 | Week | Deliverable |
 |---|---|
 | 1 | Charter, RACI, four success criteria, DECISIONS.md, 20 evaluation cases (accepted) |
 | 2 | This SoW, architecture, pricing, risk register, system contracts, synthetic data shapes, cloud account provisioned |
-| 3 | Working pipeline: agents, container, retrieval with citations, CI gate, all four outcomes produced |
+| 3 | Working pipeline: LangGraph agents, container, retrieval with citations, LangSmith tracing, CI gate, all four outcomes produced; model accuracy measured and `gpt-4o-mini` confirmed or replaced |
 | 4 | Data access boundary, authorization on every route, two-user access test, audit trail |
-| 5 | 150-case evaluation suite, dashboard with alarm, incident drill, runbook, client demo, handover pack |
+| 5 | 150-case evaluation suite (also loaded as a LangSmith dataset), dashboard with alarm, incident drill, runbook, client demo, handover pack |
 
 ## 4. Acceptance criteria
 The system is accepted when a first-time user, working only from the deployed system and its documentation, can demonstrate each of the following:
@@ -44,10 +46,10 @@ Measured targets (from the success criteria): decision accuracy ≥ 90%, p95 lat
 
 ## 6. Data handling
 - **Synthetic data only.** No production or personally identifiable data is introduced at any stage. Real data requires a written change order and a separate data protection review.
-- **Isolation:** the service runs in a client-designated AWS account and region; data stays in that region.
-- **Third-party model:** only synthetic claim text is sent to the model API; the provider confirms the OpenAI API's and LangSmith's no-training-on-customer-data terms before any real data use.
+- **Isolation:** the service runs in a client-designated AWS account and region; data stays in that region, except prompts sent to the OpenAI API and traces sent to LangSmith, which carry synthetic data only.
+- **Third-party model:** only synthetic claim text is sent to the OpenAI API, and LangSmith traces contain full prompts and claim text. Before any real data use, the provider confirms the OpenAI API's and LangSmith's no-training-on-customer-data terms and either self-hosts LangSmith or masks inputs before tracing. OpenAI lists `gpt-4o-mini` as deprecated, so the provider confirms availability in Week 3 and names a fallback OpenAI model.
 - **Access:** least privilege; every call to a client system is audit-logged with user, action, resource and outcome; logs retained 12 months.
-- **Secrets** are held in AWS Secrets Manager, never in code or prompts.
+- **Secrets** (OpenAI and LangSmith keys, database credentials, token signing key) are held in AWS Secrets Manager, never in code or prompts.
 - **Deletion:** synthetic data and the AWS environment are removed within 30 days of handover on request.
 
 ## 7. Client responsibilities
@@ -60,6 +62,6 @@ Week 1 Discovery → Week 2 Design and SoW → Week 3 Build → Week 4 Integrate
 Changes to scope, schedule or fee require a written change request, impact assessment and approver sign-off. Work outside scope does not start without it.
 
 ## 10. Fees and assumptions
-Fixed fee for the five-week build plus pass-through cloud and model costs, as detailed with all assumptions in the pricing model. Fee assumptions are part of this SoW.
+Fixed fee for the five-week build plus pass-through cloud, OpenAI and LangSmith costs, as detailed with all assumptions in the pricing model. Fee assumptions are part of this SoW.
 
 **Signatures:** Client approver ______________ Date ______ · Provider ______________ Date ______
