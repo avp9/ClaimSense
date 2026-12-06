@@ -33,6 +33,7 @@ GPT-4o mini is the planning model. The model name is a configuration setting, so
 | Item | Assumption | Monthly |
 |---|---|---|
 | Model usage (OpenAI) | 2,000 claims × $0.004 (GPT-4o mini) | $8 |
+| Embeddings (OpenAI `text-embedding-3-small`) | about 1M query tokens/month at $0.02 per 1M; corpus indexed once (about 16k tokens) | under $1 |
 | LangSmith Plus | 2 seats × $39; about 2,000 base traces/month, inside the 10,000 included | $78 |
 | AWS (Fargate, ALB, logs, storage, index) | small deployment | $600 |
 | Optional support retainer | business hours, 4 h/month response and tuning | $4,000 |
@@ -56,7 +57,7 @@ Upper bound (45 → 10 min review, 100% adoption): about $146,700/month. Treat t
 1. Volume of 2,000 claims/month and a 90-minute baseline are assumed. They must be confirmed in discovery.
 2. Scope is exactly the SoW. Extra systems, real data, or a fourth outcome type triggers a change request.
 3. Client provides system fixtures, the policy corpus and gold labels on time (Week 2 for corpus, Week 3 for labels). Each week of delay moves the schedule, not the fee, unless more than 2 weeks.
-4. Model pricing and token use are estimates; the pricing is re-validated at Week 3 with measured token counts, which LangSmith records per node.
+4. Embedding cost is rounded to zero in the totals. Model pricing and token use are estimates; the pricing is re-validated at Week 3 with measured token counts, which LangSmith records per node.
    OpenAI prices are list prices from its developer pricing page. Sources disagreed on some models, and one promotional price ended 30 Nov 2026, so confirm them before signing. Long-context requests, regional data-residency endpoints (10% uplift) and cached input (cheaper) are not modelled.
    LangSmith figures are Plus plan list prices ($39 per seat per month, 10,000 base traces included). One claim is one trace; overage rates were not confirmed.
    Evaluation runs are billed to the same OpenAI account: one pass over the 150-case suite costs under $1 at the GPT-4o mini rate.

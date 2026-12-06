@@ -8,14 +8,14 @@ Cut the first pass on a motor claim from hours to minutes, record the reasoning,
 
 ## 2. Scope
 **In scope**
-1. A four-agent pipeline (read the file, check coverage, assess risk, draft the decision) on LangGraph with strictly typed outputs, calling OpenAI `gpt-4o-mini` (the model name is a configuration setting), traced and evaluated in LangSmith.
+1. A four-agent pipeline (read the file, check coverage, assess risk, draft the decision) on LangGraph with strictly typed outputs, calling OpenAI `gpt-4o-mini` (the model name is a configuration setting) and `text-embedding-3-small` for clause retrieval, traced and evaluated in LangSmith.
 2. Four decision outcomes: **approve, deny, flag, route** (route = to fraud / special investigations). Every outcome is a recommendation that an adjuster confirms.
 3. Integration with three client systems: claims management, document store, policy administration (contracts in `05-system-contracts.md`).
 4. Retrieval over the policy clause corpus (pgvector on PostgreSQL), with clause identifiers cited in every coverage judgment.
 5. Deterministic code for identity, access control, policy dates and all monetary calculation, run before any agent.
 6. An authenticated Python service (FastAPI, Pydantic contracts), audit trail, adjuster console, evaluation suite (150 cases), CI with an evaluation gate, AWS deployment, operational dashboard, incident drill, runbook and handover pack.
 
-**Technology baseline.** Python 3.11+, FastAPI, Pydantic v2, LangGraph, LangSmith, OpenAI `gpt-4o-mini`, PostgreSQL with pgvector, Docker, and AWS (ECR, ECS Fargate, ALB, Secrets Manager, CloudWatch, S3 with object lock), with GitHub Actions for CI. The full list, with choices still open, is in the Tech stack section of `02-architecture.md`.
+**Technology baseline.** Python 3.11+, FastAPI, Pydantic v2, LangGraph, LangSmith, OpenAI `gpt-4o-mini` and `text-embedding-3-small`, PostgreSQL with pgvector, Docker, and AWS (ECR, ECS Fargate, ALB, Secrets Manager, CloudWatch, S3 with object lock), with GitHub Actions for CI. The full list, with choices still open, is in the Tech stack section of `02-architecture.md`.
 
 **Out of scope:** paying or settling claims; underwriting; customer-facing messaging; production or personally identifiable data; integration with systems beyond the three named; model fine-tuning; changing the model provider (switching between OpenAI models is a configuration change and is in scope); 24/7 support after handover (optional retainer in the pricing model).
 
@@ -47,7 +47,7 @@ Measured targets (from the success criteria): decision accuracy ≥ 90%, p95 lat
 ## 6. Data handling
 - **Synthetic data only.** No production or personally identifiable data is introduced at any stage. Real data requires a written change order and a separate data protection review.
 - **Isolation:** the service runs in a client-designated AWS account and region; data stays in that region, except prompts sent to the OpenAI API and traces sent to LangSmith, which carry synthetic data only.
-- **Third-party model:** only synthetic claim text is sent to the OpenAI API, and LangSmith traces contain full prompts and claim text. Before any real data use, the provider confirms the OpenAI API's and LangSmith's no-training-on-customer-data terms and either self-hosts LangSmith or masks inputs before tracing. OpenAI lists `gpt-4o-mini` as deprecated, so the provider confirms availability in Week 3 and names a fallback OpenAI model.
+- **Third-party model:** only synthetic claim text and policy clauses are sent to the OpenAI API (chat and embeddings), and LangSmith traces contain full prompts and claim text. Before any real data use, the provider confirms the OpenAI API's and LangSmith's no-training-on-customer-data terms and either self-hosts LangSmith or masks inputs before tracing. OpenAI lists `gpt-4o-mini` as deprecated, so the provider confirms availability in Week 3 and names a fallback OpenAI model.
 - **Access:** least privilege; every call to a client system is audit-logged with user, action, resource and outcome; logs retained 12 months.
 - **Secrets** (OpenAI and LangSmith keys, database credentials, token signing key) are held in AWS Secrets Manager, never in code or prompts.
 - **Deletion:** synthetic data and the AWS environment are removed within 30 days of handover on request.

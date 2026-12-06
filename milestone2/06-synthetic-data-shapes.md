@@ -86,7 +86,7 @@ This pair reproduces the walkthrough slide's example: the loss on 31 Jan 2024 fa
 ```
 
 ## 4. Clause (policy corpus)
-`{clause_id, policy_form, heading, text}`, stored in PostgreSQL with a pgvector `embedding` column used for retrieval. The embedding is not part of the contract: `search_clauses` returns `ClauseHit` and `retrieved_clause_ids`. The embedding model is not yet chosen (proposed: OpenAI `text-embedding-3-small`, 1,536 dimensions). Example: `CLS-PER-006`, heading "Period of cover", text stating that cover applies only to loss occurring between the start and end dates stated in the schedule, regardless of the status field.
+`{clause_id, policy_form, heading, text}`, stored in PostgreSQL with a pgvector `embedding` column used for retrieval. The embedding is not part of the contract: `search_clauses` returns `ClauseHit` and `retrieved_clause_ids`. The embedding model is OpenAI `text-embedding-3-small` (named in configuration; the vector size, believed to be 1,536 by default, is confirmed before the column is created). Example: `CLS-PER-006`, heading "Period of cover", text stating that cover applies only to loss occurring between the start and end dates stated in the schedule, regardless of the status field.
 
 ## 5. Model output (recommendation)
 The Drafter node returns a `CoPilotRecommendation`. Two examples for the stale-status case, both generated and validated by `synthetic_examples.py`.
