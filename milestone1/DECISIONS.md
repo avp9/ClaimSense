@@ -49,3 +49,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Latency, token use and accuracy are success criteria 1 and 2, and the Week 3 pricing check needs measured token counts per step.
 - **Alternatives considered:** Log only to CloudWatch and S3; build our own evaluation harness only.
 - **Reason:** Per-node timing and tokens come for free, and experiment comparison supports the evaluation gate. Traces hold full claim text, so only synthetic data is traced unless LangSmith is self-hosted or inputs are masked.
+
+## D-009 · 2026-12-05 · Retrieve policy clauses with pgvector on PostgreSQL
+- **Decision:** The policy clause corpus is embedded with `text-embedding-3-small` and searched with a pgvector index in PostgreSQL. The same database holds the idempotency records. The embedding model name is stored with the index, so changing it triggers a re-embed.
+- **Context:** Coverage judgments must cite clause IDs that were actually retrieved (D-002). The corpus is small, about 40 clauses in the synthetic set, and the service already needs PostgreSQL for idempotency keys.
+- **Alternatives considered:** OpenSearch; a separate managed vector database.
+- **Reason:** One database means fewer moving parts to run, secure and hand over, and it keeps retrieved clause IDs easy to record for the citation check. Revisit OpenSearch if the real corpus is much larger or needs keyword and vector search together.
