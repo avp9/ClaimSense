@@ -107,7 +107,7 @@ Items marked **(stated)** come from this document, the contracts or the pricing 
 | Authentication | Bearer tokens (JWT) verified in the gateway; roles and claim entitlement from the token and a claim-assignment lookup | proposed | Identity is checked in code before any agent runs |
 | Rules engine | Plain Python functions, in-process, with unit tests | stated (code, not model) | Dates, money and the fault-rule table must be exact and testable |
 | Agent orchestration | LangGraph `StateGraph`: Reader → Coverage → Risk → Drafter as nodes over a typed Pydantic state; structured output on each node | stated | Explicit graph makes the fixed four-step order, retries and the validator fallback visible and testable |
-| Model | One OpenAI model via `langchain-openai` (`ChatOpenAI`, structured output), version pinned by the Week 3 token and accuracy measurements | proposed | Pricing assumes about 15k tokens in and 3k out per claim; re-validate at Week 3 |
+| Model | OpenAI `gpt-4o-mini` via `langchain-openai` (`ChatOpenAI`, structured output); the model name is read from configuration (for example `CLAIMSENSE_MODEL`), so it can change without code changes | proposed | Pricing assumes about 15k tokens in and 3k out per claim; re-validate at Week 3 |
 | Retrieval | pgvector on PostgreSQL (alternative: OpenSearch) | stated as either/or; pgvector proposed | Clause corpus is small; reuses the one database, so fewer moving parts |
 | Application database | PostgreSQL (Amazon RDS) for idempotency keys and stored responses (7-day retention), decision versions and evaluation results | proposed | Needs transactions for same-key replay and conflict checks |
 | Audit store | Append-only logs to S3 with object lock, 12-month retention | stated (S3 object lock; retention from the SOW) | Tamper-evident record of every granted and denied call |
@@ -123,7 +123,7 @@ Items marked **(stated)** come from this document, the contracts or the pricing 
 | Tooling | ruff, mypy, pre-commit | proposed | Cheap consistency checks |
 
 ### Decisions still open
-1. **OpenAI model and version.** LangGraph does not supply a model; the provider is OpenAI. Pin the specific model after Week 3 measurements; the pricing model assumes $0.15 per claim.
+1. **OpenAI model and version.** LangGraph does not supply a model; the provider is OpenAI. The default is `gpt-4o-mini` (about $0.004 per claim in the pricing model), configurable. OpenAI lists it as deprecated, so confirm availability and name a fallback model; Week 3 accuracy measurements decide whether a larger model is needed.
 2. **pgvector or OpenSearch.** Default to pgvector unless the real corpus is too large or needs hybrid search.
 3. **Console technology.** Server-rendered unless the client wants richer interaction.
 4. **Identity provider.** Whether tokens come from the client's SSO or are issued by a stub for the build.
