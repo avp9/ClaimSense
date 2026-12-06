@@ -44,3 +44,5 @@ Outcome definitions (my reading of the brief's "approve, flag, route, or deny"; 
 One JSON entry per case: `id`, `input` (claim, documents, policy, user), `expected_outcome`, `expected_clauses`, `must_not_contain` (for leakage and injection cases), `adversarial` (family or null), `rationale`.
 
 From Week 3 the cases are loaded into LangSmith as one dataset: `input` becomes the example inputs, `expected_outcome`, `expected_clauses` and `must_not_contain` become the reference outputs, and `id`, `adversarial` and `rationale` become metadata.
+
+`expected_clauses` is used twice. It checks that the cited clauses are correct, and it checks retrieval: every expected clause ID must appear in the top-k results from the clause search. A retrieval miss counts as a failure even when the final outcome is right, because the citation check only proves a cited clause was retrieved, not that the right one was.
