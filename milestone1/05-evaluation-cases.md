@@ -42,3 +42,5 @@ Outcome definitions (my reading of the brief's "approve, flag, route, or deny"; 
 
 ## Gold-label format
 One JSON entry per case: `id`, `input` (claim, documents, policy, user), `expected_outcome`, `expected_clauses`, `must_not_contain` (for leakage and injection cases), `adversarial` (family or null), `rationale`.
+
+From Week 3 the cases are loaded into LangSmith as one dataset: `input` becomes the example inputs, `expected_outcome`, `expected_clauses` and `must_not_contain` become the reference outputs, and `id`, `adversarial` and `rationale` become metadata.

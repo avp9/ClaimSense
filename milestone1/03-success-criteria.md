@@ -5,7 +5,7 @@ Targets are proposed, to be agreed with the approver. Measured on the evaluation
 | # | Criterion | Target | Baseline (today) | How measured |
 |---|---|---|---|---|
 | 1 | **Decision accuracy** | ≥ 90% of cases match the adjudicated gold outcome (approve / flag / route / deny); 100% of coverage-based decisions cite at least one correct clause ID | Manual first pass: ~85% inter-adjuster agreement (assumed; confirm with client) | Eval suite run in CI; gate fails the build below threshold |
-| 2 | **Pipeline latency** | p95 ≤ 60 s from claim submitted to cited draft decision; median ≤ 25 s (vs hours today) | Hours per claim (manual) | Timestamps in audit log; dashboard p95 |
+| 2 | **Pipeline latency** | p95 ≤ 60 s from claim submitted to cited draft decision; median ≤ 25 s (vs hours today) | Hours per claim (manual) | Timestamps in audit log; per-node latency in LangSmith traces; dashboard p95 |
 | 3 | **Adjuster confirmation rate** | ≥ 85% of co-pilot recommendations confirmed by the adjuster without changing the outcome | Not measured today | Adjuster action recorded per claim: confirmed / overridden |
 | 4 | **Fraud routing accuracy** | ≥ 90% recall on seeded fraud cases and ≤ 5% false-route rate on legitimate cases | Score-threshold referral; accuracy unmeasured | Labelled fraud and non-fraud cases in eval suite; confusion matrix |
 

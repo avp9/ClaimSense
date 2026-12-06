@@ -31,3 +31,21 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Access control must run before any agent and every call must be audit-logged.
 - **Alternatives considered:** Give each agent direct credentials for each system.
 - **Reason:** One enforcement point, one audit trail, and agents cannot bypass authorization.
+
+## D-006 · 2026-12-05 · Orchestrate the four agents with LangGraph
+- **Decision:** The Reader, Coverage, Risk and Drafter agents run as nodes of a LangGraph `StateGraph` over a typed Pydantic state, in a fixed order, with a deterministic fallback if the graph fails or its output is invalid.
+- **Context:** Milestone 2 drafted the pipeline on the OpenAI Agents SDK. The pipeline order is fixed, and retries, fallback and per-step inspection need to be visible and testable.
+- **Alternatives considered:** OpenAI Agents SDK; a hand-written sequence of model calls.
+- **Reason:** An explicit graph makes the order, retries and the validator fallback easy to test, and it works with LangSmith tracing. It keeps the code zone (D-001, D-005) separate: graph nodes get no tools and cannot reach client systems.
+
+## D-007 · 2026-12-05 · Use OpenAI models, with the model names set in configuration
+- **Decision:** Chat model `gpt-4o-mini` and embedding model `text-embedding-3-small`, both read from configuration and not hard-coded. Week 3 accuracy measurements confirm the chat model or move to a larger OpenAI model.
+- **Context:** The pricing model shows the chat model costs about $8 a month at 2,000 claims, so cost is not the constraint; accuracy on ambiguous wording is. OpenAI lists `gpt-4o-mini` as deprecated.
+- **Alternatives considered:** Start with a larger OpenAI model; hard-code a model name; a different provider.
+- **Reason:** A small, cheap default with a configuration switch keeps the choice reversible. The deprecation means a fallback model must be named and availability confirmed in Week 3. Changing the provider is out of scope without a change request.
+
+## D-008 · 2026-12-05 · Trace and evaluate with LangSmith, using synthetic data only
+- **Decision:** Every graph run is traced in LangSmith, and the evaluation cases are loaded as a LangSmith dataset so each model or prompt change is scored as an experiment on the same cases.
+- **Context:** Latency, token use and accuracy are success criteria 1 and 2, and the Week 3 pricing check needs measured token counts per step.
+- **Alternatives considered:** Log only to CloudWatch and S3; build our own evaluation harness only.
+- **Reason:** Per-node timing and tokens come for free, and experiment comparison supports the evaluation gate. Traces hold full claim text, so only synthetic data is traced unless LangSmith is self-hosted or inputs are masked.
