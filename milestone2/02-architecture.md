@@ -16,7 +16,7 @@ flowchart LR
     CMS[("Claims management")]:::ext
     DOC[("Document store")]:::ext
     POL[("Policy administration")]:::ext
-    CORP[("Policy clause corpus\n+ vector index")]:::ext
+    CORP[("Policy clause corpus\n+ pgvector index\nOpenAI text-embedding-3-small")]:::ext
   end
 
   subgraph DET["DETERMINISTIC CODE (no model)"]
@@ -29,7 +29,7 @@ flowchart LR
     FIN["Decision finalizer\nidempotent write after confirmation"]:::det
   end
 
-  subgraph MODEL["MODEL JUDGMENT (LangGraph, typed outputs, cited)"]
+  subgraph MODEL["MODEL JUDGMENT (LangGraph + OpenAI gpt-4o-mini, typed outputs, cited, traced in LangSmith)"]
     direction TB
     A1["1 Reader\nsummarise file, find contradictions"]:::model
     A2["2 Coverage\nclauses + wording"]:::model
