@@ -234,6 +234,12 @@ class Citation(Strict):
 
 
 class CoPilotRecommendation(Strict):
+    """Final output of the LangGraph pipeline (the Drafter node), checked by the validator.
+
+    The model (OpenAI gpt-4o-mini by default, set by configuration) is asked for structured output
+    against this schema. Constraints such as `min_length=1` on citations may not be enforced by the
+    provider's schema mode, so the validator re-checks them after parsing and rejects, then falls back.
+    """
     claim_id: str
     outcome: DecisionOutcome
     reasoning: str
@@ -241,10 +247,13 @@ class CoPilotRecommendation(Strict):
     produced_by: Literal["model", "deterministic_fallback"]  # attribution is mandatory
     confidence: Literal["low", "medium", "high"]
     needs_info: tuple[str, ...] = ()
+    # Added in v1 as optional (non-breaking): which model produced this, and the LangSmith trace.
+    model_name: str | None = None    # e.g. "gpt-4o-mini"; None when produced_by == "deterministic_fallback"
+    trace_id: str | None = None      # LangSmith run id, for audit and replay
 
 
 class IdempotencyRules:
-    """Documented in 04-system-contracts.md. Enforced by the gateway."""
+    """Documented in 05-system-contracts.md. Enforced by the gateway."""
     KEY_FORMAT = "sha256(claim_id | decision_version | sha256(canonical_json(payload)))"
     WINDOW_DAYS = 7
     SAME_KEY_SAME_PAYLOAD = "return stored response with replayed=True; no second write"

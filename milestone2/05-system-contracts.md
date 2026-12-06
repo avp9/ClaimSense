@@ -31,14 +31,21 @@ Document `text` is untrusted content. It is passed to agents as quoted data and 
 `Policy.status_field` is advisory. Coverage in force is computed in code from `term_start`, `term_end` and `cancelled_on`.
 
 ## Model output contract
-`CoPilotRecommendation(claim_id, outcome, reasoning, citations[min 1], produced_by, confidence, needs_info[])`.
+`CoPilotRecommendation(claim_id, outcome, reasoning, citations[min 1], produced_by, confidence, needs_info[], model_name?, trace_id?)`.
 `outcome ∈ {approve, deny, flag, route}`. `produced_by ∈ {model, deterministic_fallback}`. The validator rejects any citation whose `ref_id` was not retrieved or read in this run.
+
+How this works with the stack:
+- **Structured output.** The Drafter node is a LangGraph node that asks OpenAI `gpt-4o-mini` (named in configuration, for example `CLAIMSENSE_MODEL`) for structured output against this schema. The state passed between the four nodes is also a typed Pydantic model.
+- **The provider's schema mode may not enforce every constraint** (for example the minimum of one citation). The validator re-checks the shape after parsing, so a missing citation is rejected there and not trusted to the model.
+- **`model_name`** records the exact model used, so results can be compared when the model is changed. It is empty when `produced_by` is `deterministic_fallback`.
+- **`trace_id`** is the LangSmith run ID, so an audit entry can be linked to the full trace. Traces carry claim text, so they follow the same synthetic-data-only rule as the model API.
+- **Fallback triggers.** The deterministic fallback is used if the model call fails after 2 retries (rate limit, timeout, or the model name no longer available), if the output fails schema validation, or if any citation was not retrieved in this run.
 
 ## Idempotency rules for write operations
 Applies to `write_decision` and `attach_dossier`.
 
 1. **Only after confirmation.** A write is issued only after an adjuster confirms the outcome (flow F13). The model can never trigger a write.
-2. **Key.** `idempotency_key = sha256(claim_id | decision_version | sha256(canonical_json(payload)))`. The caller generates it once per intended write and reuses it on every retry of that write.
+2. **Key.** `idempotency_key = sha256(claim_id | decision_version | sha256(canonical_json(payload)))`. The caller generates it once per intended write and reuses it on every retry of that write. Keys and stored responses live in PostgreSQL with a unique constraint on the key, and the check and insert run in one transaction, so two concurrent retries cannot both write.
 3. **Same key, same payload:** the stored response is returned with `replayed=true`. No second record is created.
 4. **Same key, different payload:** reject with `idempotency_conflict` (HTTP 409). Nothing is written.
 5. **New decision, same claim:** increment `decision_version`. Versions are monotonic; the system rejects a version lower than the latest.
@@ -49,4 +56,4 @@ Applies to `write_decision` and `attach_dossier`.
 10. **Audit:** every attempt, including replays and rejections, is written to the audit log with the key and result.
 
 ## Compatibility
-Contracts are versioned (`v1`). Adding an optional field is non-breaking. Removing or retyping a field requires a new version and a change request.
+Contracts are versioned (`v1`). Adding an optional field is non-breaking (`model_name` and `trace_id` were added this way). Removing or retyping a field requires a new version and a change request.
