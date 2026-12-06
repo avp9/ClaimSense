@@ -7,7 +7,7 @@ does not satisfy the typed contracts.
 import json
 from datetime import date, datetime, timezone
 
-from contracts import Claim, Document, DocumentRef, Money, Policy
+from contracts import Citation, Claim, CoPilotRecommendation, Document, DocumentRef, Money, Policy
 
 claim = Claim(
     claim_id="CLM-2024-2822",
@@ -69,9 +69,40 @@ documents = [
     ),
 ]
 
+# Model output for the stale-status case: produced by the model (gpt-4o-mini), traced in LangSmith.
+recommendation = CoPilotRecommendation(
+    claim_id="CLM-2024-2822",
+    outcome="deny",
+    reasoning=(
+        "The loss on 2024-01-31 falls after the policy term ended on 2024-01-28, "
+        "although the status field still reads Active."
+    ),
+    citations=(
+        Citation(kind="clause", ref_id="CLS-PER-006"),
+        Citation(kind="claim_field", ref_id="incident_date"),
+    ),
+    produced_by="model",
+    confidence="high",
+    model_name="gpt-4o-mini",
+    trace_id="synthetic-trace-0001",
+)
+
+# Same case when the model call fails: code produces the verdict and no model is named.
+fallback_recommendation = CoPilotRecommendation(
+    claim_id="CLM-2024-2822",
+    outcome="deny",
+    reasoning="Deterministic fallback: loss date is outside the policy term.",
+    citations=(Citation(kind="claim_field", ref_id="incident_date"),),
+    produced_by="deterministic_fallback",
+    confidence="medium",
+)
+
 if __name__ == "__main__":
     for name, obj in [("claim", claim), ("policy", policy)] + [
         (d.ref.document_id, d) for d in documents
+    ] + [
+        ("recommendation (model)", recommendation),
+        ("recommendation (fallback)", fallback_recommendation),
     ]:
         print(f"--- {name}")
         print(json.dumps(json.loads(obj.model_dump_json()), indent=2))
