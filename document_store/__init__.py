@@ -1,0 +1,1 @@
+"""DocumentStore service (read only)."""

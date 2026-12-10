@@ -2,3 +2,11 @@ explanation.md
 architecture_explanation.md
 base/
 .DS_Store
+TODO.md
+__pycache__/
+*.db
+.jwt_secret
+.venv/
+document_files/
+.service_key_*
+*.db.bak*
