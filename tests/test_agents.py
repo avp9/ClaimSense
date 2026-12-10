@@ -1,0 +1,135 @@
+"""The pipeline against the real gateway and services, with scripted models."""
+import os
+import sys
+import unittest
+from pathlib import Path
+
+os.environ["LANGSMITH_TRACING"] = "false"  # tests never send anything anywhere
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import test_gateway  # noqa: E402
+from agents.gateway_client import GatewayClient, GatewayError  # noqa: E402
+from agents.graph import build_graph  # noqa: E402
+from agents.model import FakeModel  # noqa: E402
+from agents.rules import allowed_outcomes  # noqa: E402
+from agents.state import GraphState  # noqa: E402
+from claims_management.schemas import DecisionOutcome as O  # noqa: E402
+from common.auth import issue_token  # noqa: E402
+
+LAPSED, CLEAN = "CLM-2024-2822", "CLM-2024-3001"
+CLAUSE = {"kind": "clause", "ref_id": "CLS-PER-006"}
+
+
+class Scripted(FakeModel):
+    """Fake reader, coverage and risk; drafts come from a list. Records what it was shown."""
+
+    def __init__(self, *drafts, fail=None):
+        self.drafts, self.fail, self.seen = list(drafts), fail, []
+
+    def generate(self, task, output, context):
+        self.seen.append((task, context))
+        if task == self.fail:
+            raise TimeoutError("model timed out")
+        if task == "drafter" and self.drafts:
+            return output(**{"reasoning": "scripted", "confidence": "medium", **self.drafts.pop(0)})
+        return super().generate(task, output, context)
+
+
+def draft(outcome, *citations):
+    return {"outcome": outcome, "citations": list(citations) or [CLAUSE]}
+
+
+class PipelineTest(unittest.TestCase):
+    setUp = test_gateway.GatewayTest.setUp
+    tearDown = test_gateway.GatewayTest.tearDown
+
+    def run_graph(self, model, claim_id=LAPSED, save=True):
+        token = issue_token(test_gateway.SECRET, "agent-1", "agent_service")
+        graph = build_graph(model, GatewayClient(self.client, token))
+        return GraphState.model_validate(graph.invoke(GraphState(claim_id=claim_id, save=save)))
+
+    def claim(self, claim_id=LAPSED):
+        return self.get(f"/claims/{claim_id}/dossier").json()["claim"]
+
+    get = test_gateway.GatewayTest.get
+    auth = test_gateway.GatewayTest.auth
+
+    def test_nodes_run_in_order_and_the_draft_never_changes_the_claim(self):
+        before = self.claim()
+        state = self.run_graph(Scripted(draft("deny")))
+        self.assertEqual(state.path, ["load_dossier", "reader", "retrieve_clauses", "coverage",
+                                      "risk", "drafter", "validate", "save_draft"])
+        after = self.claim()
+        self.assertEqual(after["AgentRecommendedDecision"]["outcome"], "deny")
+        self.assertEqual(after["AgentRecommendedDecision"]["produced_by"], "model")
+        self.assertEqual(after["ClaimStatus"], before["ClaimStatus"])
+        self.assertEqual(after["AdjusterDecisions"], before["AdjusterDecisions"])
+        self.assertEqual(self.run_graph(Scripted(draft("deny"))).saved["version"], 2)
+
+    def test_model_cannot_approve_a_lapsed_policy(self):
+        model = Scripted(draft("approve"), draft("approve"))
+        state = self.run_graph(model)
+        self.assertEqual(state.draft_attempts, 2)
+        self.assertIn("fallback", state.path)
+        self.assertEqual(state.recommendation.outcome, O.DENY)
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+        self.assertEqual(state.recommendation.citations[0].ref_id, "CLS-PER-006")
+        retry = [context for task, context in model.seen if task == "drafter"][1]
+        self.assertIn("not allowed", retry["rejected_because"][0])
+
+    def test_invented_citations_and_quotes_are_rejected_then_corrected(self):
+        for bad in ({"kind": "clause", "ref_id": "CLS-XXX-999"},
+                    {"kind": "document", "ref_id": "DOC-3001-01"},  # another claim's document
+                    {**CLAUSE, "quote": "we pay for everything"}):
+            state = self.run_graph(Scripted(draft("deny", bad), draft("deny")), save=False)
+            self.assertEqual(state.path.count("drafter"), 2, bad)
+            self.assertEqual(state.recommendation.produced_by, "model", bad)
+
+    def test_deny_without_a_clause_is_rejected(self):
+        field = {"kind": "claim_field", "ref_id": "IncidentDetails.incident_date"}
+        state = self.run_graph(Scripted(draft("deny", field), draft("deny", field)), save=False)
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+
+    def test_a_lapsed_policy_denial_must_cite_the_period_clause(self):
+        wrong = {"kind": "clause", "ref_id": "CLS-COL-001"}
+        state = self.run_graph(Scripted(draft("deny", wrong), draft("deny", wrong)), save=False)
+        self.assertIn("CLS-PER-006", " ".join(state.errors))
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+
+    def test_model_failure_falls_back_to_rules(self):
+        for task in ("reader", "coverage", "risk", "drafter"):
+            state = self.run_graph(Scripted(fail=task), save=False)
+            self.assertEqual(state.recommendation.outcome, O.DENY, task)
+            self.assertEqual(state.recommendation.citations[0].kind, "clause", task)
+        clean = self.run_graph(Scripted(fail="reader"), CLEAN, save=False)
+        self.assertEqual(clean.recommendation.outcome, O.FLAG)  # rules never approve
+
+    def test_no_access_means_no_model_call(self):
+        model = Scripted()
+        with self.assertRaises(GatewayError) as raised:
+            self.run_graph(model, "CLM-2024-3002")
+        self.assertEqual(raised.exception.status, 403)
+        self.assertEqual(model.seen, [])
+
+    def test_models_are_not_shown_identity_or_past_decisions(self):
+        self.run_graph(Scripted(draft("deny")))
+        model = Scripted(draft("deny"))
+        self.run_graph(model, save=False)  # now a stored draft exists
+        shown = str([context["claim"] for _, context in model.seen])
+        for private in ("ClaimantToken", "CLMNT", "ClaimHistory", "AgentRecommended", "Adjuster"):
+            self.assertNotIn(private, shown)
+
+    def test_outcome_limits(self):
+        facts = {"in_force_on_incident_date": True, "not_in_force_reason": None,
+                 "possible_total_loss": False, "missing_documents": [],
+                 "claimant_is_listed_driver": True}
+        self.assertEqual(allowed_outcomes(facts)[0], set(O))
+        for change in ({"possible_total_loss": True}, {"missing_documents": ["photo"]},
+                       {"claimant_is_listed_driver": False}):
+            self.assertEqual(allowed_outcomes({**facts, **change})[0], set(O) - {O.APPROVE})
+        lapsed = {**facts, "in_force_on_incident_date": False, "not_in_force_reason": "cancelled"}
+        self.assertEqual(allowed_outcomes(lapsed)[0], {O.DENY})
+
+
+if __name__ == "__main__":
+    unittest.main()

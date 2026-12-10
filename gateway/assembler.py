@@ -28,5 +28,5 @@ def assemble(request: Request, principal: Principal, claim_id: str) -> dict:
         "claim": claim,
         "documents": documents,
         "policy": policy["policy"],
-        "computed_facts": calculate(claim, policy, listing["missing"]),
+        "computed_facts": calculate(claim, policy, listing["missing"], documents),
     }

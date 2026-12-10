@@ -10,3 +10,4 @@ __pycache__/
 document_files/
 .service_key_*
 *.db.bak*
+.env

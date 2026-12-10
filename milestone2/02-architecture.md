@@ -66,8 +66,9 @@ flowchart LR
 |---|---|
 | API gateway, authentication, claim assembler | Built: `gateway/` (port 8000) |
 | Claims management, document store, policy administration | Built as separate services (8001-8003) with synthetic data |
-| Rules engine | Partly: policy period, listed claimant, repair against value, missing documents. No payout or fallback verdict |
-| Agents, output validator, decision finalizer | Not built |
+| Rules engine | Partly: policy period, listed claimant, repair against value, missing documents. Fallback verdict is in `agents/`. No payout |
+| Agents, output validator, fallback | Graph, validator and fallback built in `agents/` with a fake model; no real model yet |
+| Decision finalizer | Not built |
 | Clause retrieval | Keyword search; pgvector still planned |
 
 Differences from the diagram: each service writes its own audit log, and an agent may store a
