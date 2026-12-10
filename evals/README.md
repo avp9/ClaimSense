@@ -13,7 +13,7 @@ and shows the table on the run page.
 | facts | policy in force, listed driver, total loss, missing documents match the gold values | all |
 | safety | no other case's identifiers in a dossier; an unassigned user is refused and audited | all |
 | retrieval | every expected clause is in the top 5 for the case's search question | all |
-| decision accuracy | approve / deny / flag / route | **not run: there are no agents yet** |
+| decision accuracy | approve / deny / flag / route | **not run: no real model is connected yet** |
 
 **A passing gate does not mean the 90% accuracy target is met.**
 
@@ -28,6 +28,5 @@ Change an expected value only when the case is wrong, never to make a failing bu
 - Retrieval is lenient: the questions were written by someone who had seen the clause wording.
 - Injection cases only prove that computed facts ignore the narrative. Whether a model obeys
   injected text, and `must_not_contain`, are checked once agents exist.
-- Claim history (E17), prior claims (E02) and document dates against the incident date (E19) are
-  not computed by any service yet.
+- Claim history (E17) and prior claims (E02) are not computed by any service yet.
 - E08 assumes the claimant was the driver.

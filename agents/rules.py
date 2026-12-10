@@ -1,0 +1,82 @@
+"""Code that limits what a model may recommend, and the verdict used when it cannot.
+
+These are business rules agreed for the capstone (D-015); confirm them with the client.
+"""
+from claims_management.schemas import AgentRecommendationIn, DecisionOutcome as O
+
+from .state import Draft
+
+
+def allowed_outcomes(facts: dict) -> tuple[set[O], list[str]]:
+    """Outcomes the computed facts permit, and why any were removed."""
+    if not facts["in_force_on_incident_date"]:
+        return {O.DENY}, [f"policy not in force ({facts['not_in_force_reason']})"]
+    reasons = []
+    if facts["possible_total_loss"]:
+        reasons.append("possible total loss")
+    if facts["missing_documents"]:
+        reasons.append("missing documents: " + ", ".join(facts["missing_documents"]))
+    if not facts["claimant_is_listed_driver"]:
+        reasons.append("claimant is not a listed driver")
+    return (set(O) - {O.APPROVE} if reasons else set(O)), reasons
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _citable(dossier: dict, clauses: list[dict]) -> dict[str, dict[str, str]]:
+    """{kind: {ref_id: text a quote must come from}}"""
+    claim = dossier["claim"]
+    fields = {name: str(claim[name]) for name in ("PolicyID", "ClaimDate", "RepairEstimate")}
+    fields |= {f"IncidentDetails.{k}": str(v) for k, v in claim["IncidentDetails"].items()}
+    fields |= {f"computed_facts.{k}": str(v) for k, v in dossier["computed_facts"].items()}
+    return {"clause": {c["clause_id"]: c["text"] for c in clauses},
+            "document": {d["document_id"]: d["untrusted_text"] or "" for d in dossier["documents"]},
+            "claim_field": fields}
+
+
+def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
+    """Empty list means the draft may be used."""
+    errors = []
+    allowed, reasons = allowed_outcomes(dossier["computed_facts"])
+    if draft.outcome not in allowed:
+        errors.append(f"outcome '{draft.outcome.value}' is not allowed: {'; '.join(reasons)}. "
+                      f"Allowed: {', '.join(sorted(o.value for o in allowed))}")
+    citable = _citable(dossier, clauses)
+    for citation in draft.citations:
+        source = citable[citation.kind].get(citation.ref_id)
+        if source is None:
+            errors.append(f"cited {citation.kind} '{citation.ref_id}' was not retrieved or does not exist")
+        elif citation.quote and _squash(citation.quote) not in _squash(source):
+            errors.append(f"quote does not appear in {citation.kind} '{citation.ref_id}'")
+    if draft.outcome in (O.APPROVE, O.DENY) and not any(c.kind == "clause" for c in draft.citations):
+        errors.append(f"'{draft.outcome.value}' must cite at least one policy clause")
+    required = period_clause_id(dossier["computed_facts"])
+    if required in citable["clause"] and not any(c.ref_id == required for c in draft.citations):
+        errors.append(f"a loss outside the policy period must cite {required}")
+    return errors
+
+
+def period_clause_id(facts: dict) -> str | None:
+    if facts["in_force_on_incident_date"]:
+        return None
+    return "CLS-PER-004" if facts["not_in_force_reason"] == "cancelled" else "CLS-PER-006"
+
+
+def fallback(dossier: dict, clauses: list[dict], why: str) -> AgentRecommendationIn:
+    """Rules only. Deliberately cautious: it never approves and never routes."""
+    facts = dossier["computed_facts"]
+    _, reasons = allowed_outcomes(facts)
+    clause_id = period_clause_id(facts)
+    cites_clause = clause_id and any(c["clause_id"] == clause_id for c in clauses)
+    citation = ({"kind": "clause", "ref_id": clause_id} if cites_clause else
+                {"kind": "claim_field", "ref_id": "IncidentDetails.incident_date"})
+    denied = not facts["in_force_on_incident_date"]
+    detail = "; ".join(reasons) if reasons else "no rule decides this claim"
+    return AgentRecommendationIn(
+        outcome=O.DENY if denied else O.FLAG,
+        reasoning=f"Rules only, no model judgment ({why}). {detail}. "
+                  + ("Confirm the policy dates." if denied else "An adjuster must review it."),
+        citations=[citation], produced_by="deterministic_fallback",
+        confidence="high" if denied else "low")

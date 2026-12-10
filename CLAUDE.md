@@ -12,6 +12,7 @@ Claims adjudication co-pilot capstone (motor insurer). A system recommends; a li
 | `gateway/` | Gateway and claim assembler (port 8000), the only service users call |
 | `policy_admin/` | Policy administration service (FastAPI, port 8003, read only) |
 | `common/` | Tokens, audit, errors, database helpers and the access guard shared by the services |
+| `agents/` | LangGraph pipeline, a client of the gateway (see `agents/README.md`) |
 | `evals/` | Evaluation gate: 20 gold cases and the runner |
 | `tests/` | Service tests (`unittest`) |
 | `base/`, `src_tier0/` | Source briefs and earlier experiments. Not part of the service |
@@ -41,6 +42,9 @@ python3 -m unittest discover -s tests -t tests -v
 python3 -m evals.run
 ```
 ```bash
+python3 -m agents.run CLM-2024-2822
+```
+```bash
 python3 -m claims_management.tokens --user adj-1 --role adjuster
 ```
 ```bash
@@ -54,6 +58,13 @@ evaluation gate. It uses no repository secrets; the repository is public.
 
 Never edit a gold value in `evals/cases.jsonl` just to make the gate pass. Decision accuracy is not
 scored until agents exist; keep it reported as not run, never as passed.
+
+## Agent pipeline
+- Models get no tools and no network. Code nodes fetch through the gateway and write the draft.
+- Outcome limits, citation checks and the fallback are in `agents/rules.py`. A model may not override them.
+- Never show a model the claimant token, claim history, adjuster decisions or earlier drafts.
+- Tests use scripted models and keep tracing off: no keys, no network.
+- Keys (`OPENAI_API_KEY`, `LANGSMITH_API_KEY`) belong in `.env`, which is never committed.
 
 ## Containers
 - One image (`Dockerfile`), four containers (`compose.yaml`). Only the gateway publishes a port.
@@ -105,7 +116,8 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 
 ## Known gaps
 - Every service holds the token-signing secret, so any of them could create a user token.
-- Agents, output validator and adjuster confirm/override are not built.
+- The agent pipeline has only a fake model: no prompts, real model or tracing yet.
+- Adjuster-facing request and confirm/override are not built.
 - Service keys are shared secrets over plain HTTP on localhost; production needs TLS and network isolation.
 - Not tested against PostgreSQL.
 - `attach_dossier` (in the contracts) and S3 storage are not built.

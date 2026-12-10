@@ -2,7 +2,7 @@
 
     python3 -m evals.run          # exit code 1 if the gate fails
 
-Scores what code does today. Decision accuracy is reported as not run until the agents exist.
+Scores what code does today. Decision accuracy is reported as not run until a real model is connected.
 """
 import base64
 import hashlib
@@ -224,7 +224,7 @@ def report(cases: list[dict], results: dict) -> tuple[str, bool]:
         good = sum(not problems for problems in scored)
         passed = passed and bool(scored) and good == len(scored)
         lines.append(f"| {check} | {good} of {len(scored)} |")
-    lines.append(f"| decision accuracy (target 90%) | NOT RUN: 0 of {len(cases)} scored, no agents yet |")
+    lines.append(f"| decision accuracy (target 90%) | NOT RUN: 0 of {len(cases)} scored, no real model connected yet |")
     failures = [f"- {cid} {check}: {p}" for cid, r in results.items()
                 for check, problems in r.items() for p in problems or []]
     if failures:

@@ -79,17 +79,19 @@ class GatewayTest(unittest.TestCase):
         self.assertEqual(body["computed_facts"], {
             "in_force_on_incident_date": False, "not_in_force_reason": "after_term",
             "claimant_is_listed_driver": True, "repair_percent_of_value": 29,
-            "possible_total_loss": False, "missing_documents": ["police_report", "photo"]})
+            "possible_total_loss": False, "missing_documents": ["police_report", "photo"],
+            "documents_dated_before_incident": []})
 
     def test_total_loss_boundary_and_unknown_estimate(self):
-        claim = lambda repair: {"ClaimantToken": "x", "RepairEstimate":
+        claim = lambda repair: {"ClaimantToken": "x", "IncidentDetails": {"incident_date": "2024-01-02"},
+                                "RepairEstimate":
                                 None if repair is None else {"amount_minor": repair}}
         policy = {"in_force_on_incident_date": True, "not_in_force_reason": None,
                   "policy": {"vehicle_value": {"amount_minor": 1000},
                              "listed_driver_tokens": []}}
-        self.assertFalse(calculate(claim(749), policy, [])["possible_total_loss"])
-        self.assertTrue(calculate(claim(750), policy, [])["possible_total_loss"])
-        self.assertIsNone(calculate(claim(None), policy, [])["possible_total_loss"])
+        self.assertFalse(calculate(claim(749), policy, [], [])["possible_total_loss"])
+        self.assertTrue(calculate(claim(750), policy, [], [])["possible_total_loss"])
+        self.assertIsNone(calculate(claim(None), policy, [], [])["possible_total_loss"])
 
     def test_unassigned_user_gets_nothing_anywhere(self):
         for url in (f"/claims/{CLAIM}/dossier", f"/claims/{CLAIM}/clauses?query=cover",

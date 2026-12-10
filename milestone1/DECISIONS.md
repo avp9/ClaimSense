@@ -86,3 +86,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** The brief asks for a gate that blocks a bad build, but nothing produces a decision yet.
 - **Alternatives considered:** Wait for the agents; write rule-based verdicts only to have something to score; load the cases into LangSmith now.
 - **Reason:** The deterministic behaviour can regress today. Scoring invented verdicts would overstate progress, and LangSmith would need a secret in a public repository before it adds value.
+
+## D-015 · 2026-12-10 · Code limits what the agents may recommend
+- **Decision:** A loss outside the policy period can only be denied, citing the period or cancellation clause. A possible total loss, missing documents or an unlisted claimant rule out approval. Drafts with unverifiable citations are rejected once for correction, then replaced by a rules-only fallback that denies or flags and never approves or routes. Models get no tools; clause search is run by code from questions the reader writes.
+- **Context:** Refines D-006. Computed facts must not be overridden by model output or injected text.
+- **Alternatives considered:** Let the model weigh the facts freely; give the coverage agent a search tool.
+- **Reason:** These checks are exact and testable. The limits are capstone assumptions to confirm with the client; a lapsed-policy claim with fraud signs would be denied, not routed.
