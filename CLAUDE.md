@@ -12,6 +12,7 @@ Claims adjudication co-pilot capstone (motor insurer). A system recommends; a li
 | `gateway/` | Gateway and claim assembler (port 8000), the only service users call |
 | `policy_admin/` | Policy administration service (FastAPI, port 8003, read only) |
 | `common/` | Tokens, audit, errors, database helpers and the access guard shared by the services |
+| `evals/` | Evaluation gate: 20 gold cases and the runner |
 | `tests/` | Service tests (`unittest`) |
 | `base/`, `src_tier0/` | Source briefs and earlier experiments. Not part of the service |
 
@@ -37,6 +38,9 @@ Run from this folder.
 python3 -m unittest discover -s tests -t tests -v
 ```
 ```bash
+python3 -m evals.run
+```
+```bash
 python3 -m claims_management.tokens --user adj-1 --role adjuster
 ```
 ```bash
@@ -45,7 +49,11 @@ python3 -m claims_management.seed
 
 CI (`.github/workflows/tests.yml`) runs the tests and a script syntax check on every pull request and
 push to `main`, on Python 3.12 and 3.14. A `container` job builds the image, starts the stack and runs
-`scripts/smoke_test.sh`. It uses no repository secrets; the repository is public.
+`scripts/smoke_test.sh`. An `evals` job runs the
+evaluation gate. It uses no repository secrets; the repository is public.
+
+Never edit a gold value in `evals/cases.jsonl` just to make the gate pass. Decision accuracy is not
+scored until agents exist; keep it reported as not run, never as passed.
 
 ## Containers
 - One image (`Dockerfile`), four containers (`compose.yaml`). Only the gateway publishes a port.
