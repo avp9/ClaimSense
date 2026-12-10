@@ -1,0 +1,101 @@
+# Start with ./up.sh, which supplies the secrets.
+name: claimsense
+
+x-service: &service
+  image: claimsense:local
+  pull_policy: never
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-health: &health
+  interval: 3s
+  timeout: 3s
+  retries: 20
+
+services:
+  claims:
+    <<: *service
+    build: .
+    pull_policy: build
+    command: sh -c "python -m claims_management.seed && exec uvicorn --factory claims_management.main:create_app --host 0.0.0.0 --port 8001"
+    environment:
+      DATABASE_URL: sqlite:////data/claims.db
+      CLAIMS_JWT_SECRET: ${CLAIMS_JWT_SECRET:?use ./up.sh}
+      GATEWAY_SERVICE_KEY: ${GATEWAY_SERVICE_KEY:?use ./up.sh}
+      DOCUMENTS_SERVICE_KEY: ${DOCUMENTS_SERVICE_KEY:?use ./up.sh}
+      POLICY_SERVICE_KEY: ${POLICY_SERVICE_KEY:?use ./up.sh}
+    volumes: [claims-data:/data]
+    networks: [internal]
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/health')"]
+
+  documents:
+    <<: *service
+    command: sh -c "python -m document_store.seed && exec uvicorn --factory document_store.main:create_app --host 0.0.0.0 --port 8002"
+    environment:
+      DOCUMENTS_DATABASE_URL: sqlite:////data/documents.db
+      DOCUMENTS_DIR: /data/files
+      CLAIMS_URL: http://claims:8001
+      CLAIMS_JWT_SECRET: ${CLAIMS_JWT_SECRET:?use ./up.sh}
+      GATEWAY_SERVICE_KEY: ${GATEWAY_SERVICE_KEY:?use ./up.sh}
+      DOCUMENTS_SERVICE_KEY: ${DOCUMENTS_SERVICE_KEY:?use ./up.sh}
+    volumes: [documents-data:/data]
+    networks: [internal]
+    depends_on:
+      claims: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8002/health')"]
+
+  policy:
+    <<: *service
+    command: sh -c "python -m policy_admin.seed && exec uvicorn --factory policy_admin.main:create_app --host 0.0.0.0 --port 8003"
+    environment:
+      POLICY_DATABASE_URL: sqlite:////data/policies.db
+      CLAIMS_URL: http://claims:8001
+      CLAIMS_JWT_SECRET: ${CLAIMS_JWT_SECRET:?use ./up.sh}
+      GATEWAY_SERVICE_KEY: ${GATEWAY_SERVICE_KEY:?use ./up.sh}
+      POLICY_SERVICE_KEY: ${POLICY_SERVICE_KEY:?use ./up.sh}
+    volumes: [policy-data:/data]
+    networks: [internal]
+    depends_on:
+      claims: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8003/health')"]
+
+  gateway:
+    <<: *service
+    command: uvicorn --factory gateway.main:create_app --host 0.0.0.0 --port 8000
+    environment:
+      GATEWAY_DATABASE_URL: sqlite:////data/gateway.db
+      CLAIMS_URL: http://claims:8001
+      DOCUMENTS_URL: http://documents:8002
+      POLICY_URL: http://policy:8003
+      CLAIMS_JWT_SECRET: ${CLAIMS_JWT_SECRET:?use ./up.sh}
+      GATEWAY_SERVICE_KEY: ${GATEWAY_SERVICE_KEY:?use ./up.sh}
+    volumes: [gateway-data:/data]
+    networks: [internal, edge]
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8000}:8000"]  # the only published port
+    depends_on:
+      claims: {condition: service_healthy}
+      documents: {condition: service_healthy}
+      policy: {condition: service_healthy}
+    healthcheck:
+      <<: *health
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+
+networks:
+  internal:
+    internal: true  # no route in from the host and none out
+  edge:
+
+volumes:
+  claims-data:
+  documents-data:
+  policy-data:
+  gateway-data:

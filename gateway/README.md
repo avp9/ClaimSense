@@ -12,6 +12,27 @@ Gateway on 8000; services on 8001-8003. Change with `--port`, `--claims-port`,
 `--documents-port`, `--policy-port`. Ctrl+C stops all four.
 API docs: http://127.0.0.1:8000/docs
 
+## Run in containers instead
+Needs Docker. Only the gateway is reachable, on your machine only.
+
+```bash
+./up.sh
+```
+```bash
+scripts/smoke_test.sh
+```
+```bash
+./up.sh --down
+```
+Use `--port` to change the port. Data is kept in Docker volumes across restarts. After a
+database table changes, run `./up.sh --reset`, which deletes the container data.
+
+With the containers running, get a token with:
+```bash
+TOKEN=$(./up.sh --token adj-1 adjuster)
+```
+Then use the same `curl` requests as below.
+
 ## Try it (second terminal, same folder)
 ```bash
 TOKEN=$(python3 -m claims_management.tokens --user adj-1 --role adjuster)
