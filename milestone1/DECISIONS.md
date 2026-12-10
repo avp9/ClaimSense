@@ -80,3 +80,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** The brief asks for a container build, local orchestration and a CI pipeline. The services share the `common/` code.
 - **Alternatives considered:** One image per service; one container running all four processes.
 - **Reason:** One image is the least to build and later push, and keeps versions in step. Separate containers keep process and network isolation. Split the image if services need independent releases.
+
+## D-014 · 2026-12-10 · Evaluation gate scores code behaviour first
+- **Decision:** CI runs the 20 evaluation cases and blocks a merge unless computed facts, safety checks and clause retrieval all pass. Decision accuracy is reported as not run until agents exist.
+- **Context:** The brief asks for a gate that blocks a bad build, but nothing produces a decision yet.
+- **Alternatives considered:** Wait for the agents; write rule-based verdicts only to have something to score; load the cases into LangSmith now.
+- **Reason:** The deterministic behaviour can regress today. Scoring invented verdicts would overstate progress, and LangSmith would need a secret in a public repository before it adds value.
