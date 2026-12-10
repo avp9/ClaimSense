@@ -25,8 +25,8 @@ Document `text` is untrusted content. It is passed to agents as quoted data and 
 ## 3. Policy administration (read only)
 | Operation | Input | Output |
 |---|---|---|
-| `get_policy` | `GetPolicyRequest(meta, policy_id)` | `GetPolicyResponse(policy)` |
-| `search_clauses` | `SearchClausesRequest(meta, policy_id, query, top_k)` | `SearchClausesResponse(hits[], retrieved_clause_ids[])` |
+| `get_policy` | `GetPolicyRequest(meta, claim_id)` | `GetPolicyResponse(claim_id, policy, incident_date, in_force_on_incident_date, not_in_force_reason)` |
+| `search_clauses` | `SearchClausesRequest(meta, claim_id, query, top_k)` | `SearchClausesResponse(claim_id, policy_id, hits[], retrieved_clause_ids[])` |
 
 `Policy.status_field` is advisory. Coverage in force is computed in code from `term_start`, `term_end` and `cancelled_on`.
 

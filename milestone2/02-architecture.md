@@ -61,6 +61,19 @@ flowchart LR
   classDef ext fill:#f4f4f4,stroke:#888,stroke-dasharray:4 3,color:#333;
 ```
 
+## Built so far
+| Component in the diagram | Status |
+|---|---|
+| API gateway, authentication, claim assembler | Built: `gateway/` (port 8000) |
+| Claims management, document store, policy administration | Built as separate services (8001-8003) with synthetic data |
+| Rules engine | Partly: policy period, listed claimant, repair against value, missing documents. No payout or fallback verdict |
+| Agents, output validator, decision finalizer | Not built |
+| Clause retrieval | Keyword search; pgvector still planned |
+
+Differences from the diagram: each service writes its own audit log, and an agent may store a
+**draft** recommendation before adjuster confirmation. The draft never changes claim status or
+adjuster decisions.
+
 ## Boundary: what lives where
 | Concern | Where | Why |
 |---|---|---|

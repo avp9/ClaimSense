@@ -186,7 +186,7 @@ class AttachDossierResponse(Strict):
 # ======================================================= 3. POLICY ADMINISTRATION
 class GetPolicyRequest(Strict):
     meta: RequestMeta
-    policy_id: str
+    claim_id: str          # the policy is resolved from the claim, for access control
 
 
 class Policy(Strict):
@@ -204,12 +204,16 @@ class Policy(Strict):
 
 
 class GetPolicyResponse(Strict):
+    claim_id: str
     policy: Policy
+    incident_date: date
+    in_force_on_incident_date: bool      # computed by code from dates
+    not_in_force_reason: Literal["before_term", "after_term", "cancelled"] | None
 
 
 class SearchClausesRequest(Strict):
     meta: RequestMeta
-    policy_id: str
+    claim_id: str
     query: str
     top_k: int = Field(5, ge=1, le=10)
 
@@ -222,6 +226,8 @@ class ClauseHit(Strict):
 
 
 class SearchClausesResponse(Strict):
+    claim_id: str
+    policy_id: str
     hits: tuple[ClauseHit, ...]
     retrieved_clause_ids: tuple[str, ...]   # coverage output cites only ids from here
 

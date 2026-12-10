@@ -55,3 +55,22 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Coverage judgments must cite clause IDs that were actually retrieved (D-002). The corpus is small, about 40 clauses in the synthetic set, and the service already needs PostgreSQL for idempotency keys.
 - **Alternatives considered:** OpenSearch; a separate managed vector database.
 - **Reason:** One database means fewer moving parts to run, secure and hand over, and it keeps retrieved clause IDs easy to record for the citation check. Revisit OpenSearch if the real corpus is much larger or needs keyword and vector search together.
+
+## D-010 · 2026-12-08 · DocumentStore is a separate service that delegates access to ClaimsManagement
+- **Decision:** ClaimsManagement and DocumentStore run as separate services sharing one token format and audit code. DocumentStore holds no access list: it asks ClaimsManagement with the caller's own token and refuses when it cannot get a clear yes. This revises D-005, which called for a single service wrapping all three client systems.
+- **Context:** Claims and documents were requested as separate services, and both must enforce the same entitlement before returning data.
+- **Alternatives considered:** One combined service (D-005 as written); a copy of the access list inside DocumentStore.
+- **Reason:** One source of truth for who may see a claim, with no copy to drift. The cost is that DocumentStore is unavailable whenever ClaimsManagement is.
+
+## D-011 · 2026-12-10 · Policy service is reached through the claim, with keyword search first and a gateway later
+- **Decision:** Policy administration is a third read-only service. Policies and clauses are requested by claim ID, and claims now carry a `PolicyID`. Clause search is keyword matching for now. When the gateway and claim assembler are built, they become the only caller of the three services, and D-010 is revisited.
+- **Context:** Access is granted per claim, and nothing linked a claim to its policy. The pipeline agents that need semantic retrieval are not built yet.
+- **Alternatives considered:** Look up policies by policy ID with a separate access list; build pgvector retrieval now; put ClaimsManagement in front of the other services.
+- **Reason:** Going through the claim reuses one access rule and stops a caller choosing a policy. Keyword search runs offline and sits behind one function, so pgvector (D-009, still the target) can replace it.
+
+
+## D-012 · 2026-12-10 · The gateway is the only entry point, and services require a caller key
+- **Decision:** Users and agents call only the gateway. Each service request carries the user's token and a per-caller service key. The gateway assembles a dossier from all three services or returns nothing. Claims now record the claimant token and repair estimate so code can compute those facts. A draft agent recommendation may be stored before adjuster confirmation; it never changes claim status or adjuster decisions.
+- **Context:** Three services were individually reachable. This follows D-011 and restores the single enforcement point intended by D-005.
+- **Alternatives considered:** Leave the services open during development; trust the gateway without forwarding the user token; return partial dossiers with warnings.
+- **Reason:** The service key stops bypassing the gateway, and the forwarded token keeps per-user access and audit. A partial dossier could lead to a wrong decision. Static keys are enough on one machine; production needs TLS and network isolation.
