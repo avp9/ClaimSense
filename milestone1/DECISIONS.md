@@ -74,3 +74,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Three services were individually reachable. This follows D-011 and restores the single enforcement point intended by D-005.
 - **Alternatives considered:** Leave the services open during development; trust the gateway without forwarding the user token; return partial dossiers with warnings.
 - **Reason:** The service key stops bypassing the gateway, and the forwarded token keeps per-user access and audit. A partial dossier could lead to a wrong decision. Static keys are enough on one machine; production needs TLS and network isolation.
+
+## D-013 · 2026-12-10 · One container image, run once per service
+- **Decision:** Build one image from pinned dependencies and run it as four containers with Docker Compose. Only the gateway publishes a port, on localhost; the other services sit on a private network. Secrets are supplied at start time. CI builds and smoke tests the stack.
+- **Context:** The brief asks for a container build, local orchestration and a CI pipeline. The services share the `common/` code.
+- **Alternatives considered:** One image per service; one container running all four processes.
+- **Reason:** One image is the least to build and later push, and keeps versions in step. Separate containers keep process and network isolation. Split the image if services need independent releases.

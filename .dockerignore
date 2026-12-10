@@ -1,0 +1,11 @@
+# Allow list: nothing enters the build unless named here.
+*
+!requirements.lock
+!common/
+!claims_management/
+!document_store/
+!policy_admin/
+!gateway/
+**/__pycache__
+**/*.db
+**/.DS_Store

@@ -19,6 +19,9 @@ Claims adjudication co-pilot capstone (motor insurer). A system recommends; a li
 Run from this folder.
 
 ```bash
+./up.sh
+```
+```bash
 ./start_all.sh
 ```
 ```bash
@@ -41,7 +44,14 @@ python3 -m claims_management.seed
 ```
 
 CI (`.github/workflows/tests.yml`) runs the tests and a script syntax check on every pull request and
-push to `main`, on Python 3.12 and 3.14. It uses no secrets; the repository is public.
+push to `main`, on Python 3.12 and 3.14. A `container` job builds the image, starts the stack and runs
+`scripts/smoke_test.sh`. It uses no repository secrets; the repository is public.
+
+## Containers
+- One image (`Dockerfile`), four containers (`compose.yaml`). Only the gateway publishes a port.
+- A new code folder must be added to both `Dockerfile` and `.dockerignore` (an allow list).
+- Never build a secret into the image. Give each container only the keys it needs.
+- Dependencies are pinned in `requirements.lock`; update it when `requirements.txt` changes.
 
 ## Non-negotiable rules
 1. Identity, access control, dates and money are decided by code, never by a model.
@@ -86,6 +96,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 - A new route must stay behind a user token; a new service must declare its allowed callers (D-012).
 
 ## Known gaps
+- Every service holds the token-signing secret, so any of them could create a user token.
 - Agents, output validator and adjuster confirm/override are not built.
 - Service keys are shared secrets over plain HTTP on localhost; production needs TLS and network isolation.
 - Not tested against PostgreSQL.
