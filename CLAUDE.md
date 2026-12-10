@@ -40,6 +40,9 @@ python3 -m claims_management.tokens --user adj-1 --role adjuster
 python3 -m claims_management.seed
 ```
 
+CI (`.github/workflows/tests.yml`) runs the tests and a script syntax check on every pull request and
+push to `main`, on Python 3.12 and 3.14. It uses no secrets; the repository is public.
+
 ## Non-negotiable rules
 1. Identity, access control, dates and money are decided by code, never by a model.
 2. Every model judgment cites its evidence.
