@@ -92,3 +92,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Refines D-006. Computed facts must not be overridden by model output or injected text.
 - **Alternatives considered:** Let the model weigh the facts freely; give the coverage agent a search tool.
 - **Reason:** These checks are exact and testable. The limits are capstone assumptions to confirm with the client; a lapsed-policy claim with fraud signs would be denied, not routed.
+
+## D-016 · 2026-12-16 · Real model behind the pipeline, traced with private fields masked
+- **Decision:** The four model nodes call OpenAI through `langchain-openai` with function-calling structured output. Runs are traced to LangSmith with claimant tokens, claim history, past decisions and listed drivers masked. Each recommendation records the model name and trace ID. CI uses no model and no keys.
+- **Context:** Stage B of D-006 to D-008. The repository is public and traces hold claim text.
+- **Alternatives considered:** Environment-variable tracing with nothing masked; calling a real model in pull request checks.
+- **Reason:** Masking sends LangSmith no more identity than the task needs, and keeping keys out of CI removes the risk of leaking them from a public repository.

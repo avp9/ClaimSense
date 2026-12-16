@@ -40,6 +40,7 @@ class Draft(Strict):
 class GraphState(BaseModel):
     claim_id: str
     save: bool = True
+    trace_id: str | None = None
     dossier: dict | None = None
     reading: Reading | None = None
     clauses: list[dict] = []

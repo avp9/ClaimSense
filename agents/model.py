@@ -1,21 +1,46 @@
-"""The model interface, and a stand-in used until a real model is connected.
+"""The model interface, the OpenAI model, and a fake one for tests.
 
 A model gets text and returns a typed answer. It is given no tools and no network access.
 """
+import json
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
+
+from .prompts import system_prompt
 
 T = TypeVar("T", bound=BaseModel)
 
 
 class Model(Protocol):
+    name: str  # stored with each recommendation
+
     def generate(self, task: str, output: type[T], context: dict) -> T:
         """task is "reader", "coverage", "risk" or "drafter"."""
 
 
+class OpenAIModel:
+    """One call, one typed answer. No tools are offered to the model."""
+
+    def __init__(self, name: str = "gpt-4o-mini", **options):
+        from langchain_openai import ChatOpenAI  # only needed for real runs
+
+        self.name = name
+        self.chat = ChatOpenAI(model=name, temperature=0, timeout=30, max_retries=2,
+                               max_tokens=1500, **options)
+
+    def generate(self, task, output, context):
+        # Function calling rather than strict JSON schema: our models have optional fields.
+        # Whatever comes back is validated by the caller and checked again by rules.py.
+        structured = self.chat.with_structured_output(output, method="function_calling")
+        return structured.invoke([("system", system_prompt(task)),
+                                  ("human", json.dumps(context))])
+
+
 class FakeModel:
     """No AI. Fixed answers so the graph can be run and tested without a key."""
+
+    name = "fake-model"
 
     def generate(self, task, output, context):
         facts = context["computed_facts"]

@@ -82,7 +82,8 @@ def build_graph(model: Model, gateway: GatewayClient):
         update = {"errors": errors, "path": ["validate"]}
         if not errors:
             update["recommendation"] = AgentRecommendationIn(
-                **state.draft.model_dump(), produced_by="model")
+                **state.draft.model_dump(), produced_by="model",
+                model_name=model.name, trace_id=state.trace_id)
         return update
 
     def fallback(state):
@@ -92,7 +93,8 @@ def build_graph(model: Model, gateway: GatewayClient):
         if required and not any(c["clause_id"] == required for c in clauses):
             clause = gateway.clause(state.claim_id, required)  # the model may have failed first
             clauses = clauses + [clause] if clause else clauses
-        return {"recommendation": rules.fallback(state.dossier, clauses, why),
+        verdict = rules.fallback(state.dossier, clauses, why)
+        return {"recommendation": verdict.model_copy(update={"trace_id": state.trace_id}),
                 "clauses": clauses, "path": ["fallback"]}
 
     def save_draft(state):
