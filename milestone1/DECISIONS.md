@@ -104,3 +104,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Model answers vary, cost money and need keys, and the repository is public.
 - **Alternatives considered:** A required CI job with stored keys; a single run; counting fallback verdicts as correct.
 - **Reason:** A baseline is needed before any tuning. A merge-blocking accuracy gate, which the success criteria expect, is still open and needs a decision on storing keys in GitHub.
+
+## D-018 · 2026-12-16 · Drop citations of other agents' findings in code
+- **Decision:** Before a draft is checked, citations of the reader, coverage or risk findings are removed. The remaining citations are verified as before, and a draft with none left is rejected.
+- **Context:** Drafts were rejected for citing these findings. Telling the model not to in the prompt made it do so more often.
+- **Alternatives considered:** A prompt instruction (tried); hiding the findings from the drafter.
+- **Reason:** A finding is a note, not evidence, so dropping the pointer loses nothing, and no unverified evidence is accepted.

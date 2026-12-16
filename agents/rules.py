@@ -47,6 +47,16 @@ def _citable(dossier: dict, clauses: list[dict]) -> dict[str, dict[str, str]]:
             "claim_field": fields}
 
 
+# What earlier nodes concluded. The drafter reads these but they are not evidence.
+NOTES = ("reading", "coverage_finding", "risk_finding")
+
+
+def without_notes(draft: Draft) -> Draft:
+    """Drop citations of other nodes' findings. Every other citation is still checked."""
+    kept = [c for c in draft.citations if c.ref_id.split(".")[0] not in NOTES]
+    return draft.model_copy(update={"citations": kept})
+
+
 def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     """Empty list means the draft may be used."""
     errors = []

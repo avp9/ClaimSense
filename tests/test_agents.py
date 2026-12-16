@@ -109,9 +109,14 @@ class PipelineTest(unittest.TestCase):
             field = {"kind": "claim_field", "ref_id": ref, "quote": quote}
             state = self.run_graph(Scripted(draft("deny", CLAUSE, field)), save=False)
             self.assertEqual(state.draft_attempts, 1, ref)
+
+    def test_citations_of_other_nodes_notes_are_dropped_not_trusted(self):
         note = {"kind": "claim_field", "ref_id": "risk_finding.fraud_signals"}
-        state = self.run_graph(Scripted(draft("deny", CLAUSE, note), draft("deny")), save=False)
-        self.assertEqual(state.draft_attempts, 2)
+        state = self.run_graph(Scripted(draft("deny", CLAUSE, note)), save=False)
+        self.assertEqual(state.draft_attempts, 1)
+        self.assertEqual([c.ref_id for c in state.recommendation.citations], ["CLS-PER-006"])
+        only_notes = self.run_graph(Scripted(draft("deny", note), draft("deny", note)), save=False)
+        self.assertEqual(only_notes.recommendation.produced_by, "deterministic_fallback")
 
     def test_model_failure_falls_back_to_rules(self):
         for task in ("reader", "coverage", "risk", "drafter"):

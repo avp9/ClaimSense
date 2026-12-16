@@ -38,9 +38,6 @@ Give the reasoning, a confidence, and citations:
 - clause: ref_id is a supplied clause ID. approve and deny need at least one.
 - document: ref_id is a document ID.
 - claim_field: ref_id is like IncidentDetails.narrative or computed_facts.missing_documents.
-claim_field refers only to fields of claim and computed_facts. reading, coverage_finding and
-risk_finding are notes from earlier steps, not evidence: never cite them. Cite the clause,
-document or claim field they rely on.
 A quote must be copied exactly from the cited source; leave it out if unsure.
 If rejected_because is not empty, your previous draft was refused: fix those problems.""",
 }

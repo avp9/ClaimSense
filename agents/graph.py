@@ -79,11 +79,13 @@ def build_graph(model: Model, gateway: GatewayClient):
         return {**draft_node(state), "draft_attempts": state.draft_attempts + 1}
 
     def validate(state):
-        errors = rules.validate(state.draft, state.dossier, state.clauses)
+        draft = rules.without_notes(state.draft)
+        errors = (rules.validate(draft, state.dossier, state.clauses) if draft.citations
+                  else ["cite at least one clause, document or claim field"])
         update = {"errors": errors, "path": ["validate"]}
         if not errors:
             update["recommendation"] = AgentRecommendationIn(
-                **state.draft.model_dump(), produced_by="model",
+                **draft.model_dump(), produced_by="model",
                 model_name=model.name, trace_id=state.trace_id)
         return update
 
