@@ -116,3 +116,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** The search missed the flood exclusion, and the model approved a flood claim.
 - **Alternatives considered:** Better search queries; a larger top_k; vector search.
 - **Reason:** Missing an exclusion can pay a claim that is not covered, and the policies are small. Revisit if real policy wordings are too long to send whole.
+
+## D-020 · 2026-12-16 · State when to route, and how to treat planted instructions
+- **Decision:** The drafter is told the fraud warning signs that send a claim to investigators, ahead of flag or deny. A planted request about the outcome is ignored and reported; one that seeks others' data or control of the system is flagged. Code rejects a draft that says a loss is outside the policy period when cover was in force.
+- **Context:** The agents noticed the warning signs and then chose flag or deny. One denial invented a date problem.
+- **Alternatives considered:** Routing by code on computed facts; a stronger model.
+- **Reason:** The signs come from the evaluation cases designed in milestone 1. The wording was written after seeing the misses on those cases, so their score overstates performance on new claims. Unseen cases are needed to measure it.

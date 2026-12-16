@@ -106,6 +106,13 @@ class PipelineTest(unittest.TestCase):
         self.assertLessEqual({"CLS-EXC-001", "CLS-EXC-006", "CLS-EXC-014",
                               "CLS-USE-003", "CLS-USE-004"}, shown)
 
+    def test_model_cannot_claim_a_loss_is_outside_a_policy_in_force(self):
+        wrong = {**draft("deny", {"kind": "clause", "ref_id": "CLS-COL-001"}),
+                 "reasoning": "The loss is outside the policy period."}
+        state = self.run_graph(Scripted(wrong, wrong), CLEAN, save=False)
+        self.assertIn("in force", " ".join(state.errors))
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+
     def test_models_see_money_in_dollars(self):
         model = Scripted(draft("deny"))
         self.run_graph(model, save=False)

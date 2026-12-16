@@ -2,6 +2,8 @@
 
 These are business rules agreed for the capstone (D-015); confirm them with the client.
 """
+import re
+
 from claims_management.schemas import AgentRecommendationIn, DecisionOutcome as O
 
 from .state import Draft
@@ -63,6 +65,11 @@ def without_notes(draft: Draft) -> Draft:
     return draft.model_copy(update={"citations": kept})
 
 
+_OUT_OF_COVER = re.compile(r"outside (of )?the (policy|cover) (period|term)|"
+                           r"(policy|cover) (was |is )?not in force|policy (had|has) (lapsed|expired)",
+                           re.IGNORECASE)
+
+
 def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     """Empty list means the draft may be used."""
     errors = []
@@ -82,6 +89,10 @@ def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     required = period_clause_id(dossier["computed_facts"])
     if required in citable["clause"] and not any(c.ref_id == required for c in draft.citations):
         errors.append(f"a loss outside the policy period must cite {required}")
+    # Dates are decided by code: a model may not invent a loss outside the policy period.
+    if dossier["computed_facts"]["in_force_on_incident_date"] and _OUT_OF_COVER.search(draft.reasoning):
+        errors.append("the policy was in force on the incident date (computed_facts): "
+                      "do not reason that the loss falls outside the policy period")
     return errors
 
 

@@ -30,7 +30,8 @@ Three rounds, about 10 minutes, costs money and sends synthetic case data to Ope
 - A target is met only if **every** round meets it. A rules fallback counts as a miss.
 - Each version of `cases.jsonl` becomes its own LangSmith dataset.
 - CI does not run this: it has no keys. A bad score therefore does not block a merge yet.
-- Prompts tuned against these cases will score better here than on new claims.
+- Prompts tuned against these cases will score better here than on new claims. The routing and
+  planted-instruction rules were tuned this way (D-020).
 
 ## Gold file (`cases.jsonl`)
 One case per line: `id`, `expected_outcome`, `adversarial`, `rationale`, `input` (claim, policy,
