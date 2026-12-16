@@ -122,3 +122,10 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** The agents noticed the warning signs and then chose flag or deny. One denial invented a date problem.
 - **Alternatives considered:** Routing by code on computed facts; a stronger model.
 - **Reason:** The signs come from the evaluation cases designed in milestone 1. The wording was written after seeing the misses on those cases, so their score overstates performance on new claims. Unseen cases are needed to measure it.
+
+
+## D-021 · 2026-12-16 · A route must name a listed warning sign
+- **Decision:** A draft that routes a claim must name one of the warning signs in D-020. Code rejects it otherwise, and rejects "document predates the incident" when no document does.
+- **Context:** Claims were routed for reasons outside the list, such as the hour of the incident.
+- **Alternatives considered:** More instruction wording; routing by code alone.
+- **Reason:** A false route costs investigator time and delays an honest claimant. Code can require the reason, although it cannot verify most signs.

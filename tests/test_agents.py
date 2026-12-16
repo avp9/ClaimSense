@@ -123,6 +123,19 @@ class PipelineTest(unittest.TestCase):
         only_notes = self.run_graph(Scripted(draft("deny", note), draft("deny", note)), save=False)
         self.assertEqual(only_notes.recommendation.produced_by, "deterministic_fallback")
 
+    def test_route_needs_a_listed_warning_sign(self):
+        bare = draft("route", {"kind": "clause", "ref_id": "CLS-COL-001"})
+        state = self.run_graph(Scripted(bare, bare), CLEAN, save=False)
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+        self.assertIn("warning sign", " ".join(state.errors))
+        early = {**bare, "warning_sign": "document_predates_incident"}  # nothing predates it
+        state = self.run_graph(Scripted(early, early), CLEAN, save=False)
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+        named = {**bare, "warning_sign": "repeated_claims"}
+        state = self.run_graph(Scripted(named), CLEAN)
+        self.assertEqual(state.recommendation.outcome, O.ROUTE, state.errors)
+        self.assertTrue(state.saved)
+
     def test_models_see_money_in_dollars(self):
         model = Scripted(draft("deny"))
         self.run_graph(model, save=False)

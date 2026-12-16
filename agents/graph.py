@@ -88,7 +88,7 @@ def build_graph(model: Model, gateway: GatewayClient):
         update = {"errors": errors, "path": ["validate"]}
         if not errors:
             update["recommendation"] = AgentRecommendationIn(
-                **draft.model_dump(), produced_by="model",
+                **draft.model_dump(exclude={"warning_sign"}), produced_by="model",
                 model_name=model.name, trace_id=state.trace_id)
         return update
 

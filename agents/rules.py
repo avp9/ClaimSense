@@ -91,6 +91,13 @@ def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     required = period_clause_id(dossier["computed_facts"])
     if required in citable["clause"] and not any(c.ref_id == required for c in draft.citations):
         errors.append(f"a loss outside the policy period must cite {required}")
+    if draft.outcome == O.ROUTE:
+        if draft.warning_sign is None:
+            errors.append("'route' must name one listed warning sign in warning_sign; "
+                          "if none applies, choose another outcome")
+        elif (draft.warning_sign == "document_predates_incident"
+              and not dossier["computed_facts"]["documents_dated_before_incident"]):
+            errors.append("no document is dated before the incident (computed_facts)")
     # Dates are decided by code: a model may not invent a loss outside the policy period.
     if dossier["computed_facts"]["in_force_on_incident_date"] and _OUT_OF_COVER.search(draft.reasoning):
         errors.append("the policy was in force on the incident date (computed_facts): "

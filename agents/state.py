@@ -39,6 +39,10 @@ class Draft(Strict):
     reasoning: str = Field(min_length=1, max_length=5000)
     citations: list[Citation] = Field(min_length=1, max_length=50)
     confidence: Literal["low", "medium", "high"]
+    # Which listed fraud warning sign justifies "route". Checked in code; not saved with the claim.
+    warning_sign: Literal["documents_contradict_account", "document_predates_incident",
+                          "injury_predates_incident", "repeated_claims",
+                          "theft_keys_unaccounted"] | None = None
 
     @field_validator("citations", mode="before")
     @classmethod
