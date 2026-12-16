@@ -42,6 +42,9 @@ python3 -m unittest discover -s tests -t tests -v
 python3 -m evals.run
 ```
 ```bash
+python3 -m evals.score --model fake --no-langsmith --repeats 1
+```
+```bash
 python3 -m agents.run CLM-2024-2822
 ```
 ```bash
@@ -118,7 +121,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 
 ## Known gaps
 - Every service holds the token-signing secret, so any of them could create a user token.
-- The real model's decision quality has not been measured (stage C).
+- The model's decision quality is measured by `evals/score.py` (baseline in `evals/results/`), not enforced in CI.
 - Adjuster-facing request and confirm/override are not built.
 - Service keys are shared secrets over plain HTTP on localhost; production needs TLS and network isolation.
 - Not tested against PostgreSQL.

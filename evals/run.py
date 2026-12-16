@@ -106,7 +106,8 @@ class Stack:
                         "injury_reported": claim["injury_reported"],
                         "witnesses": claim["witnesses"]}))
                 session.flush()
-                session.add(ClaimAccessRow(user_id="adj-eval", claim_id=who["claim"]))
+                session.add_all([ClaimAccessRow(user_id=user, claim_id=who["claim"])
+                                 for user in ("adj-eval", "agent-eval")])
             with policy.state.sessions.begin() as session:
                 session.add(PolicyRow(
                     policy_id=who["policy"], status_field=cover["status_field"],

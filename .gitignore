@@ -11,3 +11,5 @@ document_files/
 .service_key_*
 *.db.bak*
 .env
+evals/results/*
+!evals/results/baseline.*

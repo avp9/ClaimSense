@@ -98,3 +98,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Stage B of D-006 to D-008. The repository is public and traces hold claim text.
 - **Alternatives considered:** Environment-variable tracing with nothing masked; calling a real model in pull request checks.
 - **Reason:** Masking sends LangSmith no more identity than the task needs, and keeping keys out of CI removes the risk of leaking them from a public repository.
+
+## D-017 · 2026-12-16 · Score the agents outside CI, with a recorded baseline
+- **Decision:** `evals/score.py` runs the 20 cases three times through the real model, records them as a LangSmith experiment and checks the success criteria; every round must pass. A rules fallback counts as a miss. The first run, with untuned prompts, is committed as the baseline. CI does not run it.
+- **Context:** Model answers vary, cost money and need keys, and the repository is public.
+- **Alternatives considered:** A required CI job with stored keys; a single run; counting fallback verdicts as correct.
+- **Reason:** A baseline is needed before any tuning. A merge-blocking accuracy gate, which the success criteria expect, is still open and needs a decision on storing keys in GitHub.
