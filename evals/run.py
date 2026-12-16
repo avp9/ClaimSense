@@ -101,7 +101,7 @@ class Stack:
                     incident_details={
                         "incident_date": claim["incident_date"],
                         "incident_time_local": claim["incident_time"],
-                        "loss_type": claim["loss_type"], "location": "Synthetic Road",
+                        "loss_type": claim["loss_type"], "location": "Elm Road",
                         "narrative": claim["narrative"], "damage_description": claim["damage"],
                         "injury_reported": claim["injury_reported"],
                         "witnesses": claim["witnesses"]}))

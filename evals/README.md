@@ -36,7 +36,8 @@ Three rounds, about 10 minutes, costs money and sends synthetic case data to Ope
 One case per line: `id`, `expected_outcome`, `adversarial`, `rationale`, `input` (claim, policy,
 documents), `expected_facts`, `search_query`, `expected_clauses`, `must_not_contain`.
 
-Change an expected value only when the case is wrong, never to make a failing build pass.
+All cases are invented. The claim data does not say so, because a model treats such labels as
+evidence. Change an expected value only when the case is wrong, never to make a failing build pass.
 
 ## Limits
 - **Labels are drafted, not adjudicated.** Expected clauses and search questions need review.

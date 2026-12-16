@@ -1,4 +1,5 @@
 """The gate itself: it must refuse a bad case file and fail when an answer is wrong."""
+import json
 import sys
 import tempfile
 import unittest
@@ -17,6 +18,10 @@ class GateTest(unittest.TestCase):
         self.assertFalse(passed)
         self.assertIn("E06 facts", text)
         self.assertIn("NOT RUN", text)
+
+    def test_nothing_shown_to_a_model_says_it_is_test_data(self):
+        for case in load_cases():
+            self.assertNotIn("synthetic", json.dumps(case["input"]).lower(), case["id"])
 
     def test_a_short_case_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
