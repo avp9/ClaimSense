@@ -24,7 +24,8 @@ def model_context(state: GraphState) -> dict:
     so a model cannot simply repeat what someone decided before."""
     claim = state.dossier["claim"]
     return {
-        "claim": {name: claim[name] for name in ("ClaimDate", "IncidentDetails", "RepairEstimate")},
+        "claim": {"ClaimDate": claim["ClaimDate"], "IncidentDetails": claim["IncidentDetails"],
+                  "RepairEstimate": rules.dollars(claim["RepairEstimate"])},
         "documents": [{k: d[k] for k in ("document_id", "kind", "document_date", "untrusted_text")}
                       for d in state.dossier["documents"]],
         "computed_facts": state.dossier["computed_facts"],

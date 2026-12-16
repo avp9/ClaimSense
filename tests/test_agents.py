@@ -98,6 +98,21 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("CLS-PER-006", " ".join(state.errors))
         self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
 
+    def test_models_see_money_in_dollars(self):
+        model = Scripted(draft("deny"))
+        self.run_graph(model, save=False)
+        for task, context in model.seen:
+            self.assertEqual(context["claim"]["RepairEstimate"], "$3,100.00 USD", task)
+
+    def test_repair_estimate_can_be_cited_whole_or_by_part(self):
+        for ref, quote in (("RepairEstimate", "$3,100.00"), ("RepairEstimate.amount_minor", None)):
+            field = {"kind": "claim_field", "ref_id": ref, "quote": quote}
+            state = self.run_graph(Scripted(draft("deny", CLAUSE, field)), save=False)
+            self.assertEqual(state.draft_attempts, 1, ref)
+        note = {"kind": "claim_field", "ref_id": "risk_finding.fraud_signals"}
+        state = self.run_graph(Scripted(draft("deny", CLAUSE, note), draft("deny")), save=False)
+        self.assertEqual(state.draft_attempts, 2)
+
     def test_model_failure_falls_back_to_rules(self):
         for task in ("reader", "coverage", "risk", "drafter"):
             state = self.run_graph(Scripted(fail=task), save=False)

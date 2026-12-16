@@ -21,6 +21,14 @@ def allowed_outcomes(facts: dict) -> tuple[set[O], list[str]]:
     return (set(O) - {O.APPROVE} if reasons else set(O)), reasons
 
 
+def dollars(money: dict | None) -> str | None:
+    """Models are given money already formatted: shown cents, they read them as dollars."""
+    if money is None:
+        return None
+    whole, cents = divmod(money["amount_minor"], 100)
+    return f"${whole:,}.{cents:02d} {money['currency']}"
+
+
 def _squash(text: str) -> str:
     return " ".join(text.split())
 
@@ -28,7 +36,10 @@ def _squash(text: str) -> str:
 def _citable(dossier: dict, clauses: list[dict]) -> dict[str, dict[str, str]]:
     """{kind: {ref_id: text a quote must come from}}"""
     claim = dossier["claim"]
-    fields = {name: str(claim[name]) for name in ("PolicyID", "ClaimDate", "RepairEstimate")}
+    fields = {name: str(claim[name]) for name in ("PolicyID", "ClaimDate")}
+    estimate = claim["RepairEstimate"]
+    fields["RepairEstimate"] = str(dollars(estimate))
+    fields |= {f"RepairEstimate.{k}": str(v) for k, v in (estimate or {}).items()}
     fields |= {f"IncidentDetails.{k}": str(v) for k, v in claim["IncidentDetails"].items()}
     fields |= {f"computed_facts.{k}": str(v) for k, v in dossier["computed_facts"].items()}
     return {"clause": {c["clause_id"]: c["text"] for c in clauses},

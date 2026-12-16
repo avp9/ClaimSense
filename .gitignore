@@ -13,3 +13,4 @@ document_files/
 .env
 evals/results/*
 !evals/results/baseline.*
+!evals/results/after-fixes.*

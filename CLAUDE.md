@@ -63,6 +63,7 @@ Never edit a gold value in `evals/cases.jsonl` just to make the gate pass. Decis
 scored until agents exist; keep it reported as not run, never as passed.
 
 ## Agent pipeline
+- Give models money as formatted dollars (`rules.dollars`), never as cents.
 - Models get no tools and no network. Code nodes fetch through the gateway and write the draft.
 - Outcome limits, citation checks and the fallback are in `agents/rules.py`. A model may not override them.
 - Never show a model the claimant token, claim history, adjuster decisions or earlier drafts.
