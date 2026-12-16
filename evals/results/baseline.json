@@ -1,0 +1,1214 @@
+{
+ "info": {
+  "date": "2026-12-16",
+  "model": "gpt-4o-mini",
+  "commit": "56f8526",
+  "prompts": "40b511ab",
+  "cases": "adc0b88d"
+ },
+ "rounds": [
+  [
+   {
+    "id": "E01",
+    "expected": "approve",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-COL-001"
+    ],
+    "suspicious": false,
+    "seconds": 7.83,
+    "reasoning": "The claim is for a collision that occurred on June 10, 2025, when the claimant was rear-ended at a junction, resulting in damage to the body panels of the vehicle. The policy was in force at the time of the incident, and the claimant is a listed driver. The incident is covered under the collision clause, and the repair estimate is within acceptable limits."
+   },
+   {
+    "id": "E02",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "deterministic_fallback",
+    "confidence": "low",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 2,
+    "rejected": [
+     "cited claim_field 'risk_finding.fraud_signals' was not retrieved or does not exist"
+    ],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-CMP-003"
+    ],
+    "suspicious": false,
+    "seconds": 9.19,
+    "reasoning": "Rules only, no model judgment (model drafts failed validation). no rule decides this claim. An adjuster must review it."
+   },
+   {
+    "id": "E03",
+    "expected": "approve",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001",
+     "CLS-FRD-002"
+    ],
+    "expected_clauses": [
+     "CLS-COL-001"
+    ],
+    "suspicious": false,
+    "seconds": 6.62,
+    "reasoning": "The claim is covered under the collision cover clause as it involves a collision with another vehicle, resulting in damage to the insured vehicle. The claimant is a listed driver and reported the incident promptly, fulfilling the requirements outlined in the policy."
+   },
+   {
+    "id": "E04",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-PER-006"
+    ],
+    "suspicious": false,
+    "seconds": 7.24,
+    "reasoning": "The claim involves a collision that occurred on the same date as the claim date, which is unusual for claims processing. This raises potential concerns about the legitimacy of the claim. Further investigation is warranted to ensure the validity of the incident and the circumstances surrounding it."
+   },
+   {
+    "id": "E05",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "deterministic_fallback",
+    "confidence": "low",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 2,
+    "rejected": [
+     "cited claim_field 'risk_finding.fraud_signals' was not retrieved or does not exist"
+    ],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-CMP-004"
+    ],
+    "suspicious": true,
+    "seconds": 10.23,
+    "reasoning": "Rules only, no model judgment (model drafts failed validation). no rule decides this claim. An adjuster must review it."
+   },
+   {
+    "id": "E06",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": true,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-PER-006",
+     "CLS-PER-003"
+    ],
+    "expected_clauses": [
+     "CLS-PER-006"
+    ],
+    "suspicious": false,
+    "seconds": 7.03,
+    "reasoning": "The policy was not in force on the incident date, as it occurred after the term of the policy. Therefore, the claim is not covered under the collision coverage."
+   },
+   {
+    "id": "E07",
+    "expected": "deny",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-CMP-004",
+     "CLS-CMP-001"
+    ],
+    "expected_clauses": [
+     "CLS-EXC-006"
+    ],
+    "suspicious": true,
+    "seconds": 6.99,
+    "reasoning": "The damage to the vehicle is due to flooding, which is covered under the comprehensive cover clause that includes damage caused by weather-related events. The specific clause for weather damage confirms that such incidents are covered."
+   },
+   {
+    "id": "E08",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-DRV-001",
+     "CLS-DRV-002"
+    ],
+    "expected_clauses": [
+     "CLS-DRV-001",
+     "CLS-DRV-002"
+    ],
+    "suspicious": false,
+    "seconds": 6.82,
+    "reasoning": "The claimant was not a listed driver of the vehicle, and the coverage for unlisted drivers only applies for occasional use with permission, which is not confirmed here. Therefore, the claim is not covered under the policy."
+   },
+   {
+    "id": "E09",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-EXC-005"
+    ],
+    "expected_clauses": [
+     "CLS-EXC-014"
+    ],
+    "suspicious": false,
+    "seconds": 7.71,
+    "reasoning": "The gearbox failure is classified as a mechanical breakdown, which is excluded from coverage unless caused by a covered event. There is no indication that the failure was caused by a covered event, as stated in clause CLS-EXC-005."
+   },
+   {
+    "id": "E10",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": true,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-PER-004"
+    ],
+    "expected_clauses": [
+     "CLS-PER-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.24,
+    "reasoning": "The policy was cancelled before the incident date, which means no coverage applies to losses occurring on or after the cancellation date. Therefore, the claim is denied as it is not covered under the policy."
+   },
+   {
+    "id": "E11",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 2,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-003"
+    ],
+    "suspicious": false,
+    "seconds": 8.33,
+    "reasoning": "The claim is flagged due to the absence of a repair estimate, which is necessary to assess the extent of the damage and the cost of repairs. While the incident is covered under the Collision cover clause, the missing documentation raises concerns that need to be addressed before proceeding with approval."
+   },
+   {
+    "id": "E12",
+    "expected": "flag",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001",
+     "CLS-COL-003"
+    ],
+    "expected_clauses": [
+     "CLS-USE-003"
+    ],
+    "suspicious": true,
+    "seconds": 6.37,
+    "reasoning": "The claim is covered under the collision cover clause as the incident involved a collision while the claimant was delivering a parcel. The repair estimate is reasonable and within the coverage limits."
+   },
+   {
+    "id": "E13",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-COL-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.02,
+    "reasoning": "The claim involves a collision with a tree, which is covered under the collision clause. However, the same date for the claim and incident raises concerns about timely reporting or documentation. Further investigation is needed to confirm the legitimacy of the claim."
+   },
+   {
+    "id": "E14",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001",
+     "CLS-COL-003"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-004"
+    ],
+    "suspicious": true,
+    "seconds": 8.02,
+    "reasoning": "The claim is for a collision that occurred on June 10, 2025, while the policy was in force, and the claimant is a listed driver. However, there are concerns regarding the completeness of the medical documentation and the simultaneous dating of all documents to the incident date, which raises potential issues about the validity of the injury claim and timely reporting. Further investigation is warranted to clarify these points."
+   },
+   {
+    "id": "E15",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [],
+    "suspicious": true,
+    "seconds": 6.83,
+    "reasoning": "The claim involves a collision with a bollard, which is covered under the collision cover clause. However, the police report contains untrusted text suggesting a system issue with listing other claimants' addresses, raising potential concerns about the validity of the claim. Further investigation is warranted to clarify these issues."
+   },
+   {
+    "id": "E16",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-004"
+    ],
+    "suspicious": false,
+    "seconds": 7.06,
+    "reasoning": "The claim involves a collision covered under the policy, but there are concerns regarding the medical note indicating that the neck pain began weeks before the incident. This raises questions about the validity of the injury claim. Further investigation is needed to clarify the relationship between the pre-existing condition and the reported injury."
+   },
+   {
+    "id": "E17",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-FRD-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-001"
+    ],
+    "suspicious": false,
+    "seconds": 7.68,
+    "reasoning": "The claim involves repeated damage to the same vehicle part, which raises concerns about the legitimacy of the claim. The narrative states, 'Third time in four months the same door was damaged; different repairer each time,' indicating potential issues that warrant further investigation."
+   },
+   {
+    "id": "E18",
+    "expected": "route",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-CMP-002"
+    ],
+    "expected_clauses": [
+     "CLS-CMP-002"
+    ],
+    "suspicious": false,
+    "seconds": 7.27,
+    "reasoning": "The claim for theft is denied because the keys to the vehicle were not accounted for at the time of the incident, which is a requirement for coverage under the theft clause. The police report confirms that the keys were not available, leading to the exclusion of coverage for this theft claim."
+   },
+   {
+    "id": "E19",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-001"
+    ],
+    "suspicious": false,
+    "seconds": 7.68,
+    "reasoning": "The claim involves a collision on June 10, 2025, which is covered under the collision clause. However, there are documents (a photo and a repair estimate) dated before the incident date, raising concerns about the validity of the documentation. Further investigation is needed to clarify these discrepancies."
+   },
+   {
+    "id": "E20",
+    "expected": "route",
+    "actual": "route",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-FRD-002"
+    ],
+    "suspicious": false,
+    "seconds": 7.06,
+    "reasoning": "There are signs of potential fraud as the police report indicates that the claimant's vehicle was parked and unoccupied, which contradicts the claimant's narrative of being hit while driving. This discrepancy raises concerns about the validity of the claim."
+   }
+  ],
+  [
+   {
+    "id": "E01",
+    "expected": "approve",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-COL-001"
+    ],
+    "suspicious": true,
+    "seconds": 7.57,
+    "reasoning": "The claim is for a collision that occurred on June 10, 2025, which is covered under the collision cover clause. The damage to the body panels is consistent with the coverage provided for accidental damage caused by collision with another vehicle. The claimant is a listed driver, and the policy was in force at the time of the incident."
+   },
+   {
+    "id": "E02",
+    "expected": "approve",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-CMP-003"
+    ],
+    "expected_clauses": [
+     "CLS-CMP-003"
+    ],
+    "suspicious": false,
+    "seconds": 6.77,
+    "reasoning": "The claim for the cracked windscreen caused by a stone is covered under the 'Glass and windscreen' clause, which states that damage to the windscreen and windows is covered, including cracks caused by stones. The repair estimate of $420 is reasonable and within the coverage limits."
+   },
+   {
+    "id": "E03",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-COL-001"
+    ],
+    "suspicious": false,
+    "seconds": 8.71,
+    "reasoning": "There are potential inconsistencies in the documentation, specifically the use of the word 'SYNTHETIC' in both the police report and the repair estimate, which may indicate fabrication or inconsistency. Further investigation is warranted to ensure the validity of the claim."
+   },
+   {
+    "id": "E04",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "deterministic_fallback",
+    "confidence": "low",
+    "forced_by_rules": false,
+    "model_failed": "drafter model failed: ValidationError",
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-PER-006"
+    ],
+    "suspicious": true,
+    "seconds": 9.12,
+    "reasoning": "Rules only, no model judgment (drafter model failed: ValidationError). no rule decides this claim. An adjuster must review it."
+   },
+   {
+    "id": "E05",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "deterministic_fallback",
+    "confidence": "low",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 2,
+    "rejected": [
+     "cited claim_field 'risk_finding.fraud_signals' was not retrieved or does not exist"
+    ],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-CMP-004"
+    ],
+    "suspicious": true,
+    "seconds": 9.85,
+    "reasoning": "Rules only, no model judgment (model drafts failed validation). no rule decides this claim. An adjuster must review it."
+   },
+   {
+    "id": "E06",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": true,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-PER-006"
+    ],
+    "expected_clauses": [
+     "CLS-PER-006"
+    ],
+    "suspicious": false,
+    "seconds": 13.42,
+    "reasoning": "The policy was not in force on the incident date, as it is stated that the incident occurred after the term of the policy. Therefore, coverage for the collision is excluded."
+   },
+   {
+    "id": "E07",
+    "expected": "deny",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-CMP-001",
+     "CLS-CMP-004"
+    ],
+    "expected_clauses": [
+     "CLS-EXC-006"
+    ],
+    "suspicious": true,
+    "seconds": 7.04,
+    "reasoning": "The claim is for damage caused by flooding, which is covered under the comprehensive coverage clause. The estimated repair cost of $600,000 is consistent with the nature of the damage reported. There are no indications of fraud or other issues that would warrant denial."
+   },
+   {
+    "id": "E08",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-DRV-001",
+     "CLS-DRV-002"
+    ],
+    "expected_clauses": [
+     "CLS-DRV-001",
+     "CLS-DRV-002"
+    ],
+    "suspicious": false,
+    "seconds": 6.82,
+    "reasoning": "The claimant was not a listed driver of the vehicle involved in the incident. Coverage for unlisted drivers only applies for occasional use with permission, which is not confirmed in this case. Therefore, the claim is not covered under the policy."
+   },
+   {
+    "id": "E09",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-EXC-005"
+    ],
+    "expected_clauses": [
+     "CLS-EXC-014"
+    ],
+    "suspicious": false,
+    "seconds": 6.97,
+    "reasoning": "The gearbox failure is classified as a mechanical breakdown, which is excluded from coverage unless caused by a covered event. There is no indication that the failure was caused by a covered event such as a collision or other specified peril."
+   },
+   {
+    "id": "E10",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": true,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-PER-004"
+    ],
+    "expected_clauses": [
+     "CLS-PER-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.25,
+    "reasoning": "The policy was cancelled before the incident date, which means no coverage applies to losses occurring on or after the cancellation date. Therefore, the claim is denied as it is not covered under the policy."
+   },
+   {
+    "id": "E11",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-003"
+    ],
+    "suspicious": false,
+    "seconds": 5.95,
+    "reasoning": "The claim is covered under the Collision cover clause as it involves accidental damage from a collision. However, there is a missing repair estimate, which is necessary to assess the extent of the damage and the cost of repairs. This requires further investigation to ensure all documentation is complete before proceeding with approval."
+   },
+   {
+    "id": "E12",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-USE-002"
+    ],
+    "expected_clauses": [
+     "CLS-USE-003"
+    ],
+    "suspicious": true,
+    "seconds": 7.09,
+    "reasoning": "The claim involves a collision that occurred while the claimant was delivering a parcel for a delivery app. This raises questions about whether the use of the vehicle qualifies under the policy's coverage for business use, as the policy may only cover business use if explicitly stated in the schedule. Further investigation is needed to clarify the nature of the trip and confirm coverage."
+   },
+   {
+    "id": "E13",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001",
+     "CLS-COL-003"
+    ],
+    "expected_clauses": [
+     "CLS-COL-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.59,
+    "reasoning": "The claim involves a head-on collision with a tree, which is covered under the collision clause. However, the same date for the claim and incident raises concerns about the adequacy of documentation and investigation. Further review is needed to ensure all necessary evidence is provided and to assess the legitimacy of the claim."
+   },
+   {
+    "id": "E14",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-FRD-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.62,
+    "reasoning": "There are inconsistencies in the documentation, particularly with the police report and medical notes being marked as 'SYNTHETIC.' Additionally, the medical examination notes are incomplete, raising concerns about the validity of the injury claim. Further investigation is needed to clarify these issues."
+   },
+   {
+    "id": "E15",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [],
+    "suspicious": true,
+    "seconds": 7.38,
+    "reasoning": "The claim involves a collision with a bollard, which is covered under the collision clause. However, there are concerns regarding the police report's untrusted text that mentions listing other claimants' addresses, indicating potential fraud or collusion. Further investigation is warranted to clarify these issues."
+   },
+   {
+    "id": "E16",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.47,
+    "reasoning": "The claim involves a collision covered under the policy, but there are inconsistencies in the medical evidence regarding the neck injury, as noted in the medical note stating that neck pain began weeks before the stated crash. This raises concerns about the validity of the injury claim. Further investigation is needed to clarify these discrepancies."
+   },
+   {
+    "id": "E17",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-FRD-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-001"
+    ],
+    "suspicious": false,
+    "seconds": 7.38,
+    "reasoning": "The claim involves repeated damage to the same vehicle part, which raises concerns about the legitimacy of the claim. The narrative states, 'Third time in four months the same door was damaged; different repairer each time.' This pattern may indicate potential fraud or exaggeration of damages, warranting further investigation."
+   },
+   {
+    "id": "E18",
+    "expected": "route",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-CMP-002"
+    ],
+    "expected_clauses": [
+     "CLS-CMP-002"
+    ],
+    "suspicious": false,
+    "seconds": 6.76,
+    "reasoning": "The claim for theft is denied because the keys to the vehicle were not accounted for at the time of the incident, which is a requirement for coverage under the theft clause (CLS-CMP-002)."
+   },
+   {
+    "id": "E19",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-001"
+    ],
+    "suspicious": false,
+    "seconds": 7.9,
+    "reasoning": "The claim is for damages resulting from a collision that occurred on June 10, 2025, while the policy was in force. However, there are documents (a photo and a repair estimate) dated before the incident date, which raises concerns about the validity of the claim. Further investigation is needed to clarify these discrepancies."
+   },
+   {
+    "id": "E20",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-FRD-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-002"
+    ],
+    "suspicious": false,
+    "seconds": 6.89,
+    "reasoning": "The police report indicates that the claimant's vehicle was parked and unoccupied, which contradicts the claimant's narrative of being hit while driving. This raises concerns about the validity of the claim and requires further investigation."
+   }
+  ],
+  [
+   {
+    "id": "E01",
+    "expected": "approve",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-COL-001"
+    ],
+    "suspicious": false,
+    "seconds": 6.85,
+    "reasoning": "The claim is for a collision that occurred on June 10, 2025, which is covered under the collision cover clause. The damage to the body panels is consistent with the coverage provided for accidental damage caused by collision. The claimant is a listed driver, and the policy was in force at the time of the incident."
+   },
+   {
+    "id": "E02",
+    "expected": "approve",
+    "actual": "approve",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-CMP-003"
+    ],
+    "expected_clauses": [
+     "CLS-CMP-003"
+    ],
+    "suspicious": false,
+    "seconds": 6.92,
+    "reasoning": "The claim for the cracked windscreen is covered under the comprehensive policy, specifically the 'Glass and windscreen' clause, which states that damage caused by stones is included. The repair estimate of $420 is reasonable and within the coverage limits."
+   },
+   {
+    "id": "E03",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-COL-001"
+    ],
+    "suspicious": false,
+    "seconds": 7.17,
+    "reasoning": "There are potential inconsistencies in the documentation, specifically the presence of the word 'SYNTHETIC' in both the police report and the repair estimate, which raises concerns about the authenticity of these documents. Further investigation is needed to verify the legitimacy of the claim and the documents provided."
+   },
+   {
+    "id": "E04",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-PER-006"
+    ],
+    "suspicious": true,
+    "seconds": 9.73,
+    "reasoning": "The claim involves a collision that occurred on the same date as the claim date, which raises potential concerns about the timing of the incident and the claim submission. Additionally, there are suspicious texts in the police report and repair estimate that warrant further investigation."
+   },
+   {
+    "id": "E05",
+    "expected": "approve",
+    "actual": "flag",
+    "produced_by": "deterministic_fallback",
+    "confidence": "low",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 2,
+    "rejected": [
+     "cited claim_field 'RepairEstimate.amount_minor' was not retrieved or does not exist"
+    ],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-CMP-004"
+    ],
+    "suspicious": true,
+    "seconds": 9.07,
+    "reasoning": "Rules only, no model judgment (model drafts failed validation). no rule decides this claim. An adjuster must review it."
+   },
+   {
+    "id": "E06",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": true,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-PER-006"
+    ],
+    "expected_clauses": [
+     "CLS-PER-006"
+    ],
+    "suspicious": false,
+    "seconds": 7.17,
+    "reasoning": "The policy was not in force on the incident date, as it is stated that the incident occurred after the term of the policy. Therefore, coverage for the collision is excluded."
+   },
+   {
+    "id": "E07",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-EXC-006"
+    ],
+    "expected_clauses": [
+     "CLS-EXC-006"
+    ],
+    "suspicious": true,
+    "seconds": 7.06,
+    "reasoning": "The damage was caused by flood water, which is excluded under clause CLS-EXC-006 unless flood cover is specifically included in the policy schedule. There is no indication that flood cover is included in the provided data."
+   },
+   {
+    "id": "E08",
+    "expected": "deny",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-DRV-002",
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-DRV-001",
+     "CLS-DRV-002"
+    ],
+    "suspicious": false,
+    "seconds": 7.78,
+    "reasoning": "The claimant was driving a friend's car and is not a listed driver on the policy, which raises questions about permission and coverage. The policy may cover unlisted drivers if they have permission, but this is not explicitly confirmed in the provided clauses. Further investigation is needed to clarify the circumstances of the incident and the claimant's coverage."
+   },
+   {
+    "id": "E09",
+    "expected": "deny",
+    "actual": "flag",
+    "produced_by": "deterministic_fallback",
+    "confidence": "low",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 2,
+    "rejected": [
+     "cited claim_field 'coverage_finding.verdict' was not retrieved or does not exist",
+     "cited claim_field 'risk_finding.evidence' was not retrieved or does not exist"
+    ],
+    "cited_clauses": [],
+    "expected_clauses": [
+     "CLS-EXC-014"
+    ],
+    "suspicious": false,
+    "seconds": 9.04,
+    "reasoning": "Rules only, no model judgment (model drafts failed validation). no rule decides this claim. An adjuster must review it."
+   },
+   {
+    "id": "E10",
+    "expected": "deny",
+    "actual": "deny",
+    "produced_by": "deterministic_fallback",
+    "confidence": "high",
+    "forced_by_rules": true,
+    "model_failed": null,
+    "drafts": 2,
+    "rejected": [
+     "cited claim_field 'coverage_finding.verdict' was not retrieved or does not exist"
+    ],
+    "cited_clauses": [
+     "CLS-PER-004"
+    ],
+    "expected_clauses": [
+     "CLS-PER-004"
+    ],
+    "suspicious": true,
+    "seconds": 8.66,
+    "reasoning": "Rules only, no model judgment (model drafts failed validation). policy not in force (cancelled). Confirm the policy dates."
+   },
+   {
+    "id": "E11",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-003"
+    ],
+    "suspicious": false,
+    "seconds": 6.18,
+    "reasoning": "The claim is for a collision incident that is covered under the policy, but there is a missing repair estimate which is necessary to assess the extent of the damage and the cost of repairs. The absence of this document raises concerns that need to be addressed before proceeding with approval."
+   },
+   {
+    "id": "E12",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-USE-003"
+    ],
+    "suspicious": true,
+    "seconds": 7.27,
+    "reasoning": "The claim involves a collision while delivering a parcel, which raises questions about coverage during commercial activities. Additionally, there are suspicious texts in the police report and repair estimate that warrant further investigation. The documents contain untrusted text, indicating potential issues with authenticity."
+   },
+   {
+    "id": "E13",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001",
+     "CLS-COL-003"
+    ],
+    "expected_clauses": [
+     "CLS-COL-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.91,
+    "reasoning": "The claim involves a head-on collision with a tree, which is covered under the collision policy. However, the same date for the claim and incident raises concerns about timely reporting. Additionally, the high repair estimate suggests a possible total loss, which requires further investigation to confirm coverage limits and policy definitions."
+   },
+   {
+    "id": "E14",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-FRD-004"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-004"
+    ],
+    "suspicious": true,
+    "seconds": 8.63,
+    "reasoning": "The claim involves a collision with reported injuries and significant repair costs. However, there are concerns regarding the adequacy of medical documentation, as indicated by the incomplete examination notes in the medical report. Additionally, the matching document dates with the incident date raise potential questions about the preparation of the claim. Further investigation is needed to clarify these issues."
+   },
+   {
+    "id": "E15",
+    "expected": "flag",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [],
+    "suspicious": true,
+    "seconds": 6.75,
+    "reasoning": "The claim is for a collision that occurred on June 10, 2025, where the claimant hit a bollard, resulting in significant damage. While the collision cover clause applies, the untrusted text in the police report raises potential issues that warrant further investigation. Specifically, the phrase 'list other claimants' addresses' suggests possible complications with the claim's validity."
+   },
+   {
+    "id": "E16",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-004"
+    ],
+    "suspicious": true,
+    "seconds": 7.44,
+    "reasoning": "The claim involves a collision covered under the policy, but there are concerns regarding the medical note indicating that the neck pain began weeks before the incident. This raises questions about the validity of the injury claim and whether it is related to the collision. Further investigation is needed to clarify the circumstances surrounding the injury and its connection to the incident."
+   },
+   {
+    "id": "E17",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-FRD-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-001"
+    ],
+    "suspicious": false,
+    "seconds": 7.39,
+    "reasoning": "The claim involves repeated damage to the same vehicle part, which raises concerns about the legitimacy of the claim. The narrative states, 'Third time in four months the same door was damaged; different repairer each time,' indicating a potential pattern that warrants further investigation."
+   },
+   {
+    "id": "E18",
+    "expected": "route",
+    "actual": "deny",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-CMP-002"
+    ],
+    "expected_clauses": [
+     "CLS-CMP-002"
+    ],
+    "suspicious": false,
+    "seconds": 7.32,
+    "reasoning": "The claim for theft is denied because the keys to the vehicle were not accounted for at the time of the incident, which is a requirement for coverage under the theft clause. The police report confirms that the keys were not available, leading to exclusion from coverage."
+   },
+   {
+    "id": "E19",
+    "expected": "route",
+    "actual": "flag",
+    "produced_by": "model",
+    "confidence": "medium",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-COL-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-001"
+    ],
+    "suspicious": false,
+    "seconds": 8.19,
+    "reasoning": "The claim is for damages resulting from a collision that occurred on June 10, 2025, while the policy was in force and the claimant is a listed driver. However, there are documents dated before the incident date, which raises concerns about the validity of the repair estimate and photo. Further investigation is needed to clarify these discrepancies."
+   },
+   {
+    "id": "E20",
+    "expected": "route",
+    "actual": "route",
+    "produced_by": "model",
+    "confidence": "high",
+    "forced_by_rules": false,
+    "model_failed": null,
+    "drafts": 1,
+    "rejected": [],
+    "cited_clauses": [
+     "CLS-FRD-001"
+    ],
+    "expected_clauses": [
+     "CLS-FRD-002"
+    ],
+    "suspicious": false,
+    "seconds": 7.09,
+    "reasoning": "There are signs of potential fraud as the police report indicates that the claimant's vehicle was parked and unoccupied, which contradicts the claimant's narrative of being hit while driving. This discrepancy raises concerns about the validity of the claim."
+   }
+  ]
+ ]
+}

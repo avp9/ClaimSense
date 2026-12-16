@@ -278,9 +278,12 @@ def main(argv: list[str] | None = None) -> int:
         (RESULTS / f"{args.save}.md").write_text(text)
         (RESULTS / f"{args.save}.json").write_text(
             json.dumps(mask({"info": info, "rounds": rounds}), indent=1) + "\n")
-    failed = sum(bool(r["model_failed"]) for r in records)
+    # A malformed answer is the model's fault and counts as a miss. Anything else (bad key,
+    # timeout, rate limit) says nothing about the model, so the run should be repeated.
+    failed = sum(bool(r["model_failed"]) and not r["model_failed"].endswith(
+        ("ValidationError", "AttributeError")) for r in records)
     if failed:
-        print(f"WARNING: a model call failed in {failed} run(s); do not treat this as a baseline.",
+        print(f"WARNING: the model could not be reached in {failed} run(s); do not treat this as a baseline.",
               file=sys.stderr)
     return 0 if passed else 1
 
