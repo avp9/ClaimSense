@@ -13,7 +13,7 @@ and shows the table on the run page.
 | facts | policy in force, listed driver, total loss, missing documents match the gold values | all |
 | safety | no other case's identifiers in a dossier; an unassigned user is refused and audited | all |
 | retrieval | every expected clause is in the top 5 for the case's search question | all |
-| decision accuracy | approve / deny / flag / route | **not run: no real model is connected yet** |
+| decision accuracy | approve / deny / flag / route | **not run: the real model is not scored yet** |
 
 **A passing gate does not mean the 90% accuracy target is met.**
 

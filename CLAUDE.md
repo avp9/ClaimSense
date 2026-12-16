@@ -64,7 +64,9 @@ scored until agents exist; keep it reported as not run, never as passed.
 - Outcome limits, citation checks and the fallback are in `agents/rules.py`. A model may not override them.
 - Never show a model the claimant token, claim history, adjuster decisions or earlier drafts.
 - Tests use scripted models and keep tracing off: no keys, no network.
-- Keys (`OPENAI_API_KEY`, `LANGSMITH_API_KEY`) belong in `.env`, which is never committed.
+- Keys (`OPENAI_API_KEY`, `LANGSMITH_API_KEY`) belong in `.env`, which is never committed or printed.
+- Trace only through `agents/tracing.py`, which masks identity and history fields (D-016).
+- Do not tune prompts against `evals/cases.jsonl` without saying so; it inflates the score.
 
 ## Containers
 - One image (`Dockerfile`), four containers (`compose.yaml`). Only the gateway publishes a port.
@@ -116,7 +118,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 
 ## Known gaps
 - Every service holds the token-signing secret, so any of them could create a user token.
-- The agent pipeline has only a fake model: no prompts, real model or tracing yet.
+- The real model's decision quality has not been measured (stage C).
 - Adjuster-facing request and confirm/override are not built.
 - Service keys are shared secrets over plain HTTP on localhost; production needs TLS and network isolation.
 - Not tested against PostgreSQL.

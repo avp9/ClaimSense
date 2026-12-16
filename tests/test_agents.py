@@ -62,6 +62,7 @@ class PipelineTest(unittest.TestCase):
         after = self.claim()
         self.assertEqual(after["AgentRecommendedDecision"]["outcome"], "deny")
         self.assertEqual(after["AgentRecommendedDecision"]["produced_by"], "model")
+        self.assertEqual(after["AgentRecommendedDecision"]["model_name"], "fake-model")
         self.assertEqual(after["ClaimStatus"], before["ClaimStatus"])
         self.assertEqual(after["AdjusterDecisions"], before["AdjusterDecisions"])
         self.assertEqual(self.run_graph(Scripted(draft("deny"))).saved["version"], 2)
@@ -74,6 +75,7 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(state.recommendation.outcome, O.DENY)
         self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
         self.assertEqual(state.recommendation.citations[0].ref_id, "CLS-PER-006")
+        self.assertIsNone(state.recommendation.model_name)
         retry = [context for task, context in model.seen if task == "drafter"][1]
         self.assertIn("not allowed", retry["rejected_because"][0])
 

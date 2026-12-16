@@ -61,6 +61,8 @@ class AgentRecommendationRow(Base):
     produced_by: Mapped[str] = mapped_column(String(30))
     confidence: Mapped[str] = mapped_column(String(10))
     written_by: Mapped[str] = mapped_column(String(64))
+    model_name: Mapped[str | None] = mapped_column(String(64))
+    trace_id: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime]
 
 
@@ -79,9 +81,11 @@ class AuditRow(AuditColumns, Base):
 
 def make_session_factory(database_url: str) -> sessionmaker:
     sessions = session_factory(database_url, Base)
-    columns = {c["name"] for c in inspect(sessions.kw["bind"]).get_columns("claims")}
-    if not {"policy_id", "claimant_token", "repair_estimate_minor"} <= columns:  # no migrations yet: say what to do instead of failing later
+    tables = inspect(sessions.kw["bind"])
+    columns = {c["name"] for table in ("claims", "agent_recommendations")
+               for c in tables.get_columns(table)}
+    if not {"policy_id", "claimant_token", "repair_estimate_minor", "model_name", "trace_id"} <= columns:  # no migrations yet: say what to do instead of failing later
         raise RuntimeError(
-            "This claims database was created before new claim fields were added. "
+            "This claims database was created before new fields were added. "
             "Move it aside (for example: mv claims.db claims.db.bak) and start again.")
     return sessions

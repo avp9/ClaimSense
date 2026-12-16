@@ -60,6 +60,8 @@ class AgentRecommendationIn(Strict):
     citations: list[Citation] = Field(min_length=1, max_length=50)
     produced_by: Literal["model", "deterministic_fallback"]
     confidence: Literal["low", "medium", "high"]
+    model_name: str | None = Field(None, max_length=64)  # None for the rules-only fallback
+    trace_id: str | None = Field(None, max_length=64)  # LangSmith run ID, for replay and audit
 
 
 class AgentRecommendation(AgentRecommendationIn):

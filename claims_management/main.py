@@ -119,6 +119,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                             outcome=saved.outcome.value, reasoning=saved.reasoning,
                             citations=stored["citations"], produced_by=saved.produced_by,
                             confidence=saved.confidence, written_by=saved.written_by,
+                            model_name=saved.model_name, trace_id=saved.trace_id,
                             created_at=now))
                         session.add(ClaimHistoryRow(
                             claim_id=claim_id, occurred_at=now, actor=principal.user_id,
