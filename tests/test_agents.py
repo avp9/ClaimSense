@@ -113,6 +113,16 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("in force", " ".join(state.errors))
         self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
 
+    def test_citation_labels_taken_from_the_input_are_tidied(self):
+        note = {"kind": "coverage_finding", "ref_id": "verdict"}
+        fact = {"kind": "computed_facts", "ref_id": "in_force_on_incident_date", "quote": "false"}
+        state = self.run_graph(Scripted(draft("deny", CLAUSE, note, fact)), save=False)
+        self.assertEqual(state.draft_attempts, 1)
+        self.assertEqual([c.ref_id for c in state.recommendation.citations],
+                         ["CLS-PER-006", "computed_facts.in_force_on_incident_date"])
+        only_notes = self.run_graph(Scripted(draft("deny", note), draft("deny", note)), save=False)
+        self.assertEqual(only_notes.recommendation.produced_by, "deterministic_fallback")
+
     def test_models_see_money_in_dollars(self):
         model = Scripted(draft("deny"))
         self.run_graph(model, save=False)

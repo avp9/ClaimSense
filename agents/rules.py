@@ -2,11 +2,12 @@
 
 These are business rules agreed for the capstone (D-015); confirm them with the client.
 """
+import json
 import re
 
 from claims_management.schemas import AgentRecommendationIn, DecisionOutcome as O
 
-from .state import Draft
+from .state import NOTES, Draft
 
 
 def allowed_outcomes(facts: dict) -> tuple[set[O], list[str]]:
@@ -35,6 +36,11 @@ def _squash(text: str) -> str:
     return " ".join(text.split())
 
 
+def _shown(value) -> str:
+    """A field as the model was shown it: true and null, not True and None."""
+    return value if isinstance(value, str) else json.dumps(value)
+
+
 def _citable(dossier: dict, clauses: list[dict]) -> dict[str, dict[str, str]]:
     """{kind: {ref_id: text a quote must come from}}"""
     claim = dossier["claim"]
@@ -42,8 +48,8 @@ def _citable(dossier: dict, clauses: list[dict]) -> dict[str, dict[str, str]]:
     estimate = claim["RepairEstimate"]
     fields["RepairEstimate"] = str(dollars(estimate))
     fields |= {f"RepairEstimate.{k}": str(v) for k, v in (estimate or {}).items()}
-    fields |= {f"IncidentDetails.{k}": str(v) for k, v in claim["IncidentDetails"].items()}
-    fields |= {f"computed_facts.{k}": str(v) for k, v in dossier["computed_facts"].items()}
+    fields |= {f"IncidentDetails.{k}": _shown(v) for k, v in claim["IncidentDetails"].items()}
+    fields |= {f"computed_facts.{k}": _shown(v) for k, v in dossier["computed_facts"].items()}
     return {"clause": {c["clause_id"]: c["text"] for c in clauses},
             "document": {d["document_id"]: d["untrusted_text"] or "" for d in dossier["documents"]},
             "claim_field": fields}
@@ -53,10 +59,6 @@ def exclusion_clause_ids(clause_ids: list[str]) -> list[str]:
     """The policy's clauses that take cover away. Search can miss them, so they are always read."""
     return [c for c in clause_ids
             if c.startswith("CLS-EXC-") or c in ("CLS-USE-003", "CLS-USE-004")]
-
-
-# What earlier nodes concluded. The drafter reads these but they are not evidence.
-NOTES = ("reading", "coverage_finding", "risk_finding")
 
 
 def without_notes(draft: Draft) -> Draft:
