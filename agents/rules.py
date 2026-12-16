@@ -47,6 +47,12 @@ def _citable(dossier: dict, clauses: list[dict]) -> dict[str, dict[str, str]]:
             "claim_field": fields}
 
 
+def exclusion_clause_ids(clause_ids: list[str]) -> list[str]:
+    """The policy's clauses that take cover away. Search can miss them, so they are always read."""
+    return [c for c in clause_ids
+            if c.startswith("CLS-EXC-") or c in ("CLS-USE-003", "CLS-USE-004")]
+
+
 # What earlier nodes concluded. The drafter reads these but they are not evidence.
 NOTES = ("reading", "coverage_finding", "risk_finding")
 

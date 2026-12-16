@@ -44,6 +44,7 @@ Error messages are not masked. **Synthetic data only.**
 | Policy not in force | deny, citing the period or cancellation clause |
 | Possible total loss, missing documents, or claimant not a listed driver | anything except approve |
 
+- The policy's exclusions are always read, whatever the clause search returns.
 - Cited clauses must have been retrieved; cited documents and fields must exist; quotes must match.
 - Approve and deny need a clause citation.
 - The fallback only denies (not in force) or flags. It never approves or routes.

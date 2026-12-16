@@ -110,3 +110,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Drafts were rejected for citing these findings. Telling the model not to in the prompt made it do so more often.
 - **Alternatives considered:** A prompt instruction (tried); hiding the findings from the drafter.
 - **Reason:** A finding is a note, not evidence, so dropping the pointer loses nothing, and no unverified evidence is accepted.
+
+## D-019 · 2026-12-16 · Always give the agents the policy's exclusions
+- **Decision:** Code adds every exclusion clause of the claim's own policy to the retrieved clauses (the CLS-EXC clauses, delivery use and hire).
+- **Context:** The search missed the flood exclusion, and the model approved a flood claim.
+- **Alternatives considered:** Better search queries; a larger top_k; vector search.
+- **Reason:** Missing an exclusion can pay a claim that is not covered, and the policies are small. Revisit if real policy wordings are too long to send whole.

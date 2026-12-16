@@ -98,6 +98,14 @@ class PipelineTest(unittest.TestCase):
         self.assertIn("CLS-PER-006", " ".join(state.errors))
         self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
 
+    def test_models_are_shown_every_exclusion_whatever_search_finds(self):
+        model = Scripted(draft("deny"))
+        self.run_graph(model, save=False)
+        shown = {c["clause_id"] for task, context in model.seen if task == "coverage"
+                 for c in context["clauses"]}
+        self.assertLessEqual({"CLS-EXC-001", "CLS-EXC-006", "CLS-EXC-014",
+                              "CLS-USE-003", "CLS-USE-004"}, shown)
+
     def test_models_see_money_in_dollars(self):
         model = Scripted(draft("deny"))
         self.run_graph(model, save=False)

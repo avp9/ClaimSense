@@ -57,11 +57,14 @@ def build_graph(model: Model, gateway: GatewayClient):
         for question in state.reading.search_questions:
             for hit in gateway.search(state.claim_id, question):
                 found[hit["clause_id"]] = {k: hit[k] for k in ("clause_id", "heading", "text")}
-        required = rules.period_clause_id(state.dossier["computed_facts"])
-        if required and required not in found:  # code knows which clause applies: do not rely on search
-            clause = gateway.clause(state.claim_id, required)
-            if clause:
-                found[required] = clause
+        # Code knows which clauses must be read whatever the search returns.
+        required = rules.exclusion_clause_ids(state.dossier["policy"]["clause_ids"])
+        period = rules.period_clause_id(state.dossier["computed_facts"])
+        for clause_id in required + ([period] if period else []):
+            if clause_id not in found:
+                clause = gateway.clause(state.claim_id, clause_id)
+                if clause:
+                    found[clause_id] = clause
         return {"clauses": list(found.values()), "path": ["retrieve_clauses"]}
 
     def drafter_extra(state):
