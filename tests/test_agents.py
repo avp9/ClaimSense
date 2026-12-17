@@ -11,7 +11,7 @@ import test_gateway  # noqa: E402
 from agents.gateway_client import GatewayClient, GatewayError  # noqa: E402
 from agents.graph import build_graph  # noqa: E402
 from agents.model import FakeModel  # noqa: E402
-from agents.rules import allowed_outcomes  # noqa: E402
+from agents.rules import allowed_outcomes, boundary_clause_id  # noqa: E402
 from agents.state import GraphState  # noqa: E402
 from claims_management.schemas import DecisionOutcome as O  # noqa: E402
 from common.auth import issue_token  # noqa: E402
@@ -135,6 +135,17 @@ class PipelineTest(unittest.TestCase):
         state = self.run_graph(Scripted(named), CLEAN)
         self.assertEqual(state.recommendation.outcome, O.ROUTE, state.errors)
         self.assertTrue(state.saved)
+
+    def test_first_and_last_day_of_cover_need_the_period_clause(self):
+        def on(day, in_force=True):
+            return boundary_clause_id({
+                "policy": {"term_start": "2025-01-01", "term_end": "2025-12-31"},
+                "claim": {"IncidentDetails": {"incident_date": day}},
+                "computed_facts": {"in_force_on_incident_date": in_force}})
+        self.assertEqual(on("2025-01-01"), "CLS-PER-006")
+        self.assertEqual(on("2025-12-31"), "CLS-PER-006")
+        self.assertIsNone(on("2025-06-10"))
+        self.assertIsNone(on("2025-12-31", in_force=False))  # handled by the lapsed rules
 
     def test_models_see_money_in_dollars(self):
         model = Scripted(draft("deny"))

@@ -129,3 +129,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Claims were routed for reasons outside the list, such as the hour of the incident.
 - **Alternatives considered:** More instruction wording; routing by code alone.
 - **Reason:** A false route costs investigator time and delays an honest claimant. Code can require the reason, although it cannot verify most signs.
+
+## D-022 · 2026-12-16 · Cite the period clause for a loss on the first or last day of cover
+- **Decision:** For such a loss, code supplies the period clause and an approval must cite it. The drafter is told that the hour or date of a loss is not a warning sign by itself.
+- **Context:** A loss late on the last day was flagged as suspicious and cited no period clause.
+- **Alternatives considered:** Requiring the period clause on every approval; instruction wording only.
+- **Reason:** Dates are decided by code. The change was made after seeing the miss on that evaluation case, so it is tuned to it.

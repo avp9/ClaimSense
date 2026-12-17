@@ -59,7 +59,7 @@ def build_graph(model: Model, gateway: GatewayClient):
                 found[hit["clause_id"]] = {k: hit[k] for k in ("clause_id", "heading", "text")}
         # Code knows which clauses must be read whatever the search returns.
         required = rules.exclusion_clause_ids(state.dossier["policy"]["clause_ids"])
-        period = rules.period_clause_id(state.dossier["computed_facts"])
+        period = rules.required_period_clause(state.dossier)
         for clause_id in required + ([period] if period else []):
             if clause_id not in found:
                 clause = gateway.clause(state.claim_id, clause_id)

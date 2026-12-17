@@ -72,6 +72,18 @@ _OUT_OF_COVER = re.compile(r"outside (of )?the (policy|cover) (period|term)|"
                            re.IGNORECASE)
 
 
+def boundary_clause_id(dossier: dict) -> str | None:
+    """A loss on the first or last day of cover is inside it, and the recommendation must say
+    which clause makes it so."""
+    policy, day = dossier["policy"], dossier["claim"]["IncidentDetails"]["incident_date"]
+    in_force = dossier["computed_facts"]["in_force_on_incident_date"]
+    return "CLS-PER-006" if in_force and day in (policy["term_start"], policy["term_end"]) else None
+
+
+def required_period_clause(dossier: dict) -> str | None:
+    return period_clause_id(dossier["computed_facts"]) or boundary_clause_id(dossier)
+
+
 def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     """Empty list means the draft may be used."""
     errors = []
@@ -91,6 +103,11 @@ def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     required = period_clause_id(dossier["computed_facts"])
     if required in citable["clause"] and not any(c.ref_id == required for c in draft.citations):
         errors.append(f"a loss outside the policy period must cite {required}")
+    boundary = boundary_clause_id(dossier)
+    if (boundary in citable["clause"] and draft.outcome == O.APPROVE
+            and not any(c.ref_id == boundary for c in draft.citations)):
+        errors.append(f"the loss is on the first or last day of cover, which is inside it: "
+                      f"an approval must cite {boundary}")
     if draft.outcome == O.ROUTE:
         if draft.warning_sign is None:
             errors.append("'route' must name one listed warning sign in warning_sign; "
