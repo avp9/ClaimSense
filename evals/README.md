@@ -25,7 +25,7 @@ python3 -m evals.score
 ```
 Three rounds, about 10 minutes, costs money and sends synthetic case data to OpenAI and LangSmith.
 `--model fake --no-langsmith --repeats 1` is free and offline. `--only E01` runs one case.
-`--save NAME` writes `evals/results/NAME.md` and `.json`; only `baseline` is committed.
+`--save NAME` writes `evals/results/NAME.md` and `.json`; git ignores them unless listed in `.gitignore`. Past runs are compared in [results/README.md](results/README.md).
 
 - A target is met only if **every** round meets it. A rules fallback counts as a miss.
 - Each version of `cases.jsonl` becomes its own LangSmith dataset.

@@ -12,7 +12,7 @@ document_files/
 *.db.bak*
 .env
 evals/results/*
+!evals/results/README.md
 !evals/results/baseline.*
-!evals/results/after-fixes.*
-!evals/results/after-exclusions.*
-!evals/results/after-route.*
+!evals/results/after-*
+!evals/results/gpt-4o*
