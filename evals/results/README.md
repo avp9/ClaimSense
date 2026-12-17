@@ -13,6 +13,17 @@ and deny, fraud recall 90% or more, false routes 5% or less. **No run meets all 
 | [gpt-4o-signs](gpt-4o-signs.md) | gpt-4o | A route must name a warning sign (D-021) | 85%, 90%, 90% | 90%, 80%, 90% | 100%, 100%, 100% | 0%, 0%, 0% |
 | [gpt-4o-lastday](gpt-4o-lastday.md) | gpt-4o | Period clause on first or last day (D-022) | 90%, 85%, 90% | 100%, 100%, 90% | 100%, 100%, 100% | 0%, 7%, 0% |
 
+## Unseen cases
+Twenty further claims ([holdout.jsonl](../holdout.jsonl)), drafted by Claude and reviewed by the
+user, scored once with the final agents. Nothing was changed afterwards to suit them.
+
+| Run | Model | Accuracy | Clause cited | Fraud recall | False routes |
+|---|---|---|---|---|---|
+| [holdout](holdout.md) | gpt-4o | 75%, 80%, 80% | 100%, 100%, 100% | 100%, 100%, 100% | 27%, 20%, 20% |
+
+The agents catch every fraud case but route honest claims to investigators, mostly by claiming a
+contradiction between documents that is not there. Across both sets, 100 of 120 runs were correct.
+
 - Rules, instructions and fixes were chosen after reading misses on these 20 cases. The later
   scores therefore overstate performance on new claims, which has not been measured.
 - Expected answers did not change between these runs. One earlier run, made when the case text
