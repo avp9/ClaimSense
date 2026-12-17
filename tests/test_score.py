@@ -9,7 +9,8 @@ from pathlib import Path
 os.environ["LANGSMITH_TRACING"] = "false"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from evals.score import main, measure, percentile, report  # noqa: E402
+from evals.run import evaluate, load_cases  # noqa: E402
+from evals.score import HOLDOUT, main, measure, percentile, report  # noqa: E402
 
 INFO = {"date": "d", "model": "m", "commit": "c", "prompts": "p", "cases": "h"}
 
@@ -18,7 +19,7 @@ def perfect_round():
     expected = ["approve"] * 5 + ["deny"] * 5 + ["flag"] * 5 + ["route"] * 5
     return [{"id": f"E{n:02d}", "expected": e, "actual": e, "produced_by": "model",
              "forced_by_rules": False, "cited_clauses": ["CLS-A"], "expected_clauses": ["CLS-A"],
-             "suspicious": True, "seconds": 2.0, "reasoning": "r"}
+             "suspicious": True, "planted": False, "seconds": 2.0, "reasoning": "r"}
             for n, e in enumerate(expected, 1)]
 
 
@@ -43,6 +44,15 @@ class ScoreTest(unittest.TestCase):
 
     def test_a_partial_run_never_passes(self):
         self.assertFalse(report([perfect_round()[:3]], INFO)[1])
+
+    def test_unseen_cases_load_and_their_facts_match_the_services(self):
+        cases = load_cases(HOLDOUT)
+        results = evaluate(cases)
+        wrong = {cid: r["facts"] + r["safety"] for cid, r in results.items()
+                 if r["facts"] or r["safety"]}
+        self.assertEqual(wrong, {})
+        seen = {c["input"]["claim"]["narrative"] for c in load_cases()}
+        self.assertFalse(seen & {c["input"]["claim"]["narrative"] for c in cases})
 
     def test_offline_run_scores_all_cases(self):
         out = io.StringIO()

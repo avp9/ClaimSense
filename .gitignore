@@ -16,3 +16,4 @@ evals/results/*
 !evals/results/baseline.*
 !evals/results/after-*
 !evals/results/gpt-4o*
+!evals/results/holdout.*

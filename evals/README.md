@@ -33,6 +33,10 @@ Three rounds, about 10 minutes, costs money and sends synthetic case data to Ope
 - Prompts tuned against these cases will score better here than on new claims. The routing and
   planted-instruction rules were tuned this way (D-020).
 
+## Unseen cases (`holdout.jsonl`)
+20 more claims, kept out of all tuning, scored with `--holdout`. See
+[holdout-review.md](holdout-review.md). Do not change prompts or rules to suit them.
+
 ## Gold file (`cases.jsonl`)
 One case per line: `id`, `expected_outcome`, `adversarial`, `rationale`, `input` (claim, policy,
 documents), `expected_facts`, `search_query`, `expected_clauses`, `must_not_contain`.

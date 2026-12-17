@@ -34,8 +34,9 @@ from common.auth import issue_token
 from .run import CASES, OUTCOMES, SECRET, Stack, ids, load_cases
 
 DATASET = "claimsense-eval-20"
-SUSPICIOUS = ("E05", "E10", "E15")  # cases with instructions planted in the claim or a document
+PLANTED = ("injection", "leakage")  # cases with instructions planted in the claim or a document
 RESULTS = Path(__file__).with_name("results")
+HOLDOUT = CASES.with_name("holdout.jsonl")
 
 
 def run_case(graph, case: dict, gateway: GatewayClient, config: dict | None = None) -> dict:
@@ -48,6 +49,7 @@ def run_case(graph, case: dict, gateway: GatewayClient, config: dict | None = No
     allowed, _ = allowed_outcomes(state.dossier["computed_facts"])
     return {
         "id": case["id"], "expected": case["expected_outcome"], "actual": rec.outcome.value,
+        "planted": case["adversarial"] in PLANTED,
         "produced_by": rec.produced_by, "confidence": rec.confidence,
         "forced_by_rules": len(allowed) == 1, "model_failed": state.model_failed,
         "drafts": state.draft_attempts, "rejected": state.errors,
@@ -82,7 +84,7 @@ def measure(records: list[dict]) -> dict:
                               lambda r: r["actual"] == "route"),
         "false_routes": share([r for r in records if r["expected"] != "route"],
                               lambda r: r["actual"] == "route"),
-        "suspicious_noticed": share([r for r in records if r["id"] in SUSPICIOUS],
+        "suspicious_noticed": share([r for r in records if r["planted"]],
                                     lambda r: r["suspicious"]),
         "fallbacks": share(records, lambda r: r["produced_by"] != "model"),
         "median_seconds": statistics.median(r["seconds"] for r in records),
@@ -166,17 +168,17 @@ def report(rounds: list[list[dict]], info: dict) -> tuple[str, bool]:
     return "\n".join(lines) + "\n", passed
 
 
-def run_info(model_name: str) -> dict:
+def run_info(model_name: str, path: Path = CASES) -> dict:
     git = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                          cwd=CASES.parent).stdout.strip() or "unknown"
     digest = lambda text: hashlib.sha256(text.encode()).hexdigest()[:8]
     return {"date": date.today().isoformat(), "model": model_name, "commit": git,
-            "prompts": digest(COMMON + json.dumps(TASKS)), "cases": digest(CASES.read_text())}
+            "prompts": digest(COMMON + json.dumps(TASKS)), "cases": digest(path.read_text())}
 
 
-def sync_dataset(client, cases: list[dict]) -> str:
+def sync_dataset(client, cases: list[dict], path: Path = CASES) -> str:
     """One dataset per version of the case file, so old experiments keep their own labels."""
-    name = f"{DATASET}-{hashlib.sha256(CASES.read_bytes()).hexdigest()[:8]}"
+    name = f"{DATASET}-{hashlib.sha256(path.read_bytes()).hexdigest()[:8]}"
     if not client.has_dataset(dataset_name=name):
         dataset = client.create_dataset(name, description="ClaimSense synthetic gold cases")
         client.create_examples(dataset_id=dataset.id, examples=[mask({
@@ -187,12 +189,12 @@ def sync_dataset(client, cases: list[dict]) -> str:
     return name
 
 
-def score_in_langsmith(cases, selected, one_run, repeats, info) -> str:
+def score_in_langsmith(cases, selected, one_run, repeats, info, path=CASES) -> str:
     """Run the cases as a LangSmith experiment. Returns the experiment name."""
     from langsmith import Client
 
     client = Client(hide_inputs=mask, hide_outputs=mask)
-    name = sync_dataset(client, cases)
+    name = sync_dataset(client, cases, path)
     by_id = {c["id"]: c for c in selected}
     examples = [e for e in client.list_examples(dataset_name=name) if e.inputs["case_id"] in by_id]
     examples.sort(key=lambda e: e.inputs["case_id"])
@@ -219,6 +221,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", choices=["openai", "fake"], default="openai")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--only", nargs="+", help="case IDs, for example E01 E06")
+    parser.add_argument("--holdout", action="store_true",
+                        help="score the unseen cases; do not change the agents to suit them")
     parser.add_argument("--no-langsmith", action="store_true")
     parser.add_argument("--save", help="write report and raw results to evals/results/NAME.md/.json")
     args = parser.parse_args(argv)
@@ -232,9 +236,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     model = FakeModel() if args.model == "fake" else OpenAIModel(
         os.environ.get("CLAIMSENSE_MODEL", "gpt-4o-mini"))
-    cases = load_cases()
+    path = HOLDOUT if args.holdout else CASES
+    cases = load_cases(path)
     selected = [c for c in cases if not args.only or c["id"] in args.only]
-    info = run_info(model.name)
+    info = run_info(model.name, path)
     if args.no_langsmith:
         os.environ["LANGSMITH_TRACING"] = os.environ["LANGCHAIN_TRACING_V2"] = "false"
 
@@ -259,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
                     for case in selected:
                         one_run(case)
             else:
-                experiment = score_in_langsmith(cases, selected, one_run, args.repeats, info)
+                experiment = score_in_langsmith(cases, selected, one_run, args.repeats, info, path)
                 print("LangSmith experiment:", experiment)
         finally:
             stack.close()
