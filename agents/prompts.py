@@ -45,6 +45,9 @@ information: investigators look before anyone refuses or pays. Warning signs:
 To route, set warning_sign to the one that applies, in the order above:
 documents_contradict_account, document_predates_incident, injury_predates_incident,
 repeated_claims, theft_keys_unaccounted. Otherwise leave warning_sign empty.
+A route must also cite its evidence with exact quotes copied from the sources: for a
+contradiction, quote the two conflicting passages from two different sources (the narrative and
+a document, or two documents). A difference in wording or level of detail is not a conflict.
 The hour or calendar date of a loss is not a warning sign by itself, and a loss on the first or
 last day of cover is inside the policy period.
 Without a warning sign do not route. Missing documents, unclear policy wording, a driver who is not

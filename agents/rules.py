@@ -84,6 +84,33 @@ def required_period_clause(dossier: dict) -> str | None:
     return period_clause_id(dossier["computed_facts"]) or boundary_clause_id(dossier)
 
 
+MIN_QUOTE = 12  # characters; a word or two proves nothing
+
+
+def route_evidence_errors(draft: Draft, dossier: dict) -> list[str]:
+    """A route must show its evidence as exact quotes. Existence of each quote is checked in
+    validate; this checks there are enough of the right kind for the sign the model named."""
+    quoted = {(c.kind, c.ref_id) for c in draft.citations
+              if c.kind != "clause" and c.quote and len(_squash(c.quote)) >= MIN_QUOTE}
+    kinds = {d["document_id"]: d["kind"] for d in dossier["documents"]}
+    sign = draft.warning_sign
+    if sign == "documents_contradict_account":
+        ok, need = len(quoted) >= 2, "quotes from two different sources that conflict"
+    elif sign == "injury_predates_incident":
+        ok = any(kind == "document" and kinds.get(ref) == "medical_note" for kind, ref in quoted)
+        need = "a quote from the medical note"
+    elif sign == "repeated_claims":
+        ok, need = ("claim_field", "IncidentDetails.narrative") in quoted, \
+            "a quote from IncidentDetails.narrative"
+    elif sign == "theft_keys_unaccounted":
+        ok = bool(quoted) and dossier["claim"]["IncidentDetails"]["loss_type"] == "theft"
+        need = "a quote about the keys, on a theft claim"
+    else:  # document_predates_incident is checked against computed facts
+        return []
+    return [] if ok else [f"'{sign}' needs {need}, each at least {MIN_QUOTE} characters and "
+                          f"copied exactly; if you cannot supply them, choose another outcome"]
+
+
 def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     """Empty list means the draft may be used."""
     errors = []
@@ -115,6 +142,7 @@ def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
         elif (draft.warning_sign == "document_predates_incident"
               and not dossier["computed_facts"]["documents_dated_before_incident"]):
             errors.append("no document is dated before the incident (computed_facts)")
+        errors += route_evidence_errors(draft, dossier)
     # Dates are decided by code: a model may not invent a loss outside the policy period.
     if dossier["computed_facts"]["in_force_on_incident_date"] and _OUT_OF_COVER.search(draft.reasoning):
         errors.append("the policy was in force on the incident date (computed_facts): "
