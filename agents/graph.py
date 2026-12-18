@@ -24,7 +24,8 @@ def model_context(state: GraphState) -> dict:
     so a model cannot simply repeat what someone decided before."""
     claim = state.dossier["claim"]
     return {
-        "claim": {name: claim[name] for name in ("ClaimDate", "IncidentDetails", "RepairEstimate")},
+        "claim": {"ClaimDate": claim["ClaimDate"], "IncidentDetails": claim["IncidentDetails"],
+                  "RepairEstimate": rules.dollars(claim["RepairEstimate"])},
         "documents": [{k: d[k] for k in ("document_id", "kind", "document_date", "untrusted_text")}
                       for d in state.dossier["documents"]],
         "computed_facts": state.dossier["computed_facts"],
@@ -56,11 +57,14 @@ def build_graph(model: Model, gateway: GatewayClient):
         for question in state.reading.search_questions:
             for hit in gateway.search(state.claim_id, question):
                 found[hit["clause_id"]] = {k: hit[k] for k in ("clause_id", "heading", "text")}
-        required = rules.period_clause_id(state.dossier["computed_facts"])
-        if required and required not in found:  # code knows which clause applies: do not rely on search
-            clause = gateway.clause(state.claim_id, required)
-            if clause:
-                found[required] = clause
+        # Code knows which clauses must be read whatever the search returns.
+        required = rules.exclusion_clause_ids(state.dossier["policy"]["clause_ids"])
+        period = rules.required_period_clause(state.dossier)
+        for clause_id in required + ([period] if period else []):
+            if clause_id not in found:
+                clause = gateway.clause(state.claim_id, clause_id)
+                if clause:
+                    found[clause_id] = clause
         return {"clauses": list(found.values()), "path": ["retrieve_clauses"]}
 
     def drafter_extra(state):
@@ -78,11 +82,13 @@ def build_graph(model: Model, gateway: GatewayClient):
         return {**draft_node(state), "draft_attempts": state.draft_attempts + 1}
 
     def validate(state):
-        errors = rules.validate(state.draft, state.dossier, state.clauses)
+        draft = rules.without_notes(state.draft)
+        errors = (rules.validate(draft, state.dossier, state.clauses) if draft.citations
+                  else ["cite at least one clause, document or claim field"])
         update = {"errors": errors, "path": ["validate"]}
         if not errors:
             update["recommendation"] = AgentRecommendationIn(
-                **state.draft.model_dump(), produced_by="model",
+                **draft.model_dump(exclude={"warning_sign"}), produced_by="model",
                 model_name=model.name, trace_id=state.trace_id)
         return update
 

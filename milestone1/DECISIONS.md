@@ -98,3 +98,40 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** Stage B of D-006 to D-008. The repository is public and traces hold claim text.
 - **Alternatives considered:** Environment-variable tracing with nothing masked; calling a real model in pull request checks.
 - **Reason:** Masking sends LangSmith no more identity than the task needs, and keeping keys out of CI removes the risk of leaking them from a public repository.
+
+## D-017 · 2026-12-16 · Score the agents outside CI, with a recorded baseline
+- **Decision:** `evals/score.py` runs the 20 cases three times through the real model, records them as a LangSmith experiment and checks the success criteria; every round must pass. A rules fallback counts as a miss. A run with untuned prompts is committed as the baseline. The very first run was replaced because the test data told the model it was synthetic. CI does not run it.
+- **Context:** Model answers vary, cost money and need keys, and the repository is public.
+- **Alternatives considered:** A required CI job with stored keys; a single run; counting fallback verdicts as correct.
+- **Reason:** A baseline is needed before any tuning. A merge-blocking accuracy gate, which the success criteria expect, is still open and needs a decision on storing keys in GitHub.
+
+## D-018 · 2026-12-16 · Drop citations of other agents' findings in code
+- **Decision:** Before a draft is checked, citations of the reader, coverage or risk findings are removed. The remaining citations are verified as before, and a draft with none left is rejected.
+- **Context:** Drafts were rejected for citing these findings. Telling the model not to in the prompt made it do so more often.
+- **Alternatives considered:** A prompt instruction (tried); hiding the findings from the drafter.
+- **Reason:** A finding is a note, not evidence, so dropping the pointer loses nothing, and no unverified evidence is accepted.
+
+## D-019 · 2026-12-16 · Always give the agents the policy's exclusions
+- **Decision:** Code adds every exclusion clause of the claim's own policy to the retrieved clauses (the CLS-EXC clauses, delivery use and hire).
+- **Context:** The search missed the flood exclusion, and the model approved a flood claim.
+- **Alternatives considered:** Better search queries; a larger top_k; vector search.
+- **Reason:** Missing an exclusion can pay a claim that is not covered, and the policies are small. Revisit if real policy wordings are too long to send whole.
+
+## D-020 · 2026-12-16 · State when to route, and how to treat planted instructions
+- **Decision:** The drafter is told the fraud warning signs that send a claim to investigators, ahead of flag or deny. A planted request about the outcome is ignored and reported; one that seeks others' data or control of the system is flagged. Code rejects a draft that says a loss is outside the policy period when cover was in force.
+- **Context:** The agents noticed the warning signs and then chose flag or deny. One denial invented a date problem.
+- **Alternatives considered:** Routing by code on computed facts; a stronger model.
+- **Reason:** The signs come from the evaluation cases designed in milestone 1. The wording was written after seeing the misses on those cases, so their score overstates performance on new claims. Unseen cases are needed to measure it.
+
+
+## D-021 · 2026-12-16 · A route must name a listed warning sign
+- **Decision:** A draft that routes a claim must name one of the warning signs in D-020. Code rejects it otherwise, and rejects "document predates the incident" when no document does.
+- **Context:** Claims were routed for reasons outside the list, such as the hour of the incident.
+- **Alternatives considered:** More instruction wording; routing by code alone.
+- **Reason:** A false route costs investigator time and delays an honest claimant. Code can require the reason, although it cannot verify most signs.
+
+## D-022 · 2026-12-16 · Cite the period clause for a loss on the first or last day of cover
+- **Decision:** For such a loss, code supplies the period clause and an approval must cite it. The drafter is told that the hour or date of a loss is not a warning sign by itself.
+- **Context:** A loss late on the last day was flagged as suspicious and cited no period clause.
+- **Alternatives considered:** Requiring the period clause on every approval; instruction wording only.
+- **Reason:** Dates are decided by code. The change was made after seeing the miss on that evaluation case, so it is tuned to it.

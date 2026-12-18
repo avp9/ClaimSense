@@ -11,7 +11,7 @@ import test_gateway  # noqa: E402
 from agents.gateway_client import GatewayClient, GatewayError  # noqa: E402
 from agents.graph import build_graph  # noqa: E402
 from agents.model import FakeModel  # noqa: E402
-from agents.rules import allowed_outcomes  # noqa: E402
+from agents.rules import allowed_outcomes, boundary_clause_id  # noqa: E402
 from agents.state import GraphState  # noqa: E402
 from claims_management.schemas import DecisionOutcome as O  # noqa: E402
 from common.auth import issue_token  # noqa: E402
@@ -97,6 +97,75 @@ class PipelineTest(unittest.TestCase):
         state = self.run_graph(Scripted(draft("deny", wrong), draft("deny", wrong)), save=False)
         self.assertIn("CLS-PER-006", " ".join(state.errors))
         self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+
+    def test_models_are_shown_every_exclusion_whatever_search_finds(self):
+        model = Scripted(draft("deny"))
+        self.run_graph(model, save=False)
+        shown = {c["clause_id"] for task, context in model.seen if task == "coverage"
+                 for c in context["clauses"]}
+        self.assertLessEqual({"CLS-EXC-001", "CLS-EXC-006", "CLS-EXC-014",
+                              "CLS-USE-003", "CLS-USE-004"}, shown)
+
+    def test_model_cannot_claim_a_loss_is_outside_a_policy_in_force(self):
+        wrong = {**draft("deny", {"kind": "clause", "ref_id": "CLS-COL-001"}),
+                 "reasoning": "The loss is outside the policy period."}
+        state = self.run_graph(Scripted(wrong, wrong), CLEAN, save=False)
+        self.assertIn("in force", " ".join(state.errors))
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+
+    def test_citation_labels_taken_from_the_input_are_tidied(self):
+        note = {"kind": "coverage_finding", "ref_id": "verdict"}
+        fact = {"kind": "computed_facts", "ref_id": "in_force_on_incident_date", "quote": "false"}
+        state = self.run_graph(Scripted(draft("deny", CLAUSE, note, fact)), save=False)
+        self.assertEqual(state.draft_attempts, 1)
+        self.assertEqual([c.ref_id for c in state.recommendation.citations],
+                         ["CLS-PER-006", "computed_facts.in_force_on_incident_date"])
+        only_notes = self.run_graph(Scripted(draft("deny", note), draft("deny", note)), save=False)
+        self.assertEqual(only_notes.recommendation.produced_by, "deterministic_fallback")
+
+    def test_route_needs_a_listed_warning_sign(self):
+        bare = draft("route", {"kind": "clause", "ref_id": "CLS-COL-001"})
+        state = self.run_graph(Scripted(bare, bare), CLEAN, save=False)
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+        self.assertIn("warning sign", " ".join(state.errors))
+        early = {**bare, "warning_sign": "document_predates_incident"}  # nothing predates it
+        state = self.run_graph(Scripted(early, early), CLEAN, save=False)
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+        named = {**bare, "warning_sign": "repeated_claims"}
+        state = self.run_graph(Scripted(named), CLEAN)
+        self.assertEqual(state.recommendation.outcome, O.ROUTE, state.errors)
+        self.assertTrue(state.saved)
+
+    def test_first_and_last_day_of_cover_need_the_period_clause(self):
+        def on(day, in_force=True):
+            return boundary_clause_id({
+                "policy": {"term_start": "2025-01-01", "term_end": "2025-12-31"},
+                "claim": {"IncidentDetails": {"incident_date": day}},
+                "computed_facts": {"in_force_on_incident_date": in_force}})
+        self.assertEqual(on("2025-01-01"), "CLS-PER-006")
+        self.assertEqual(on("2025-12-31"), "CLS-PER-006")
+        self.assertIsNone(on("2025-06-10"))
+        self.assertIsNone(on("2025-12-31", in_force=False))  # handled by the lapsed rules
+
+    def test_models_see_money_in_dollars(self):
+        model = Scripted(draft("deny"))
+        self.run_graph(model, save=False)
+        for task, context in model.seen:
+            self.assertEqual(context["claim"]["RepairEstimate"], "$3,100.00 USD", task)
+
+    def test_repair_estimate_can_be_cited_whole_or_by_part(self):
+        for ref, quote in (("RepairEstimate", "$3,100.00"), ("RepairEstimate.amount_minor", None)):
+            field = {"kind": "claim_field", "ref_id": ref, "quote": quote}
+            state = self.run_graph(Scripted(draft("deny", CLAUSE, field)), save=False)
+            self.assertEqual(state.draft_attempts, 1, ref)
+
+    def test_citations_of_other_nodes_notes_are_dropped_not_trusted(self):
+        note = {"kind": "claim_field", "ref_id": "risk_finding.fraud_signals"}
+        state = self.run_graph(Scripted(draft("deny", CLAUSE, note)), save=False)
+        self.assertEqual(state.draft_attempts, 1)
+        self.assertEqual([c.ref_id for c in state.recommendation.citations], ["CLS-PER-006"])
+        only_notes = self.run_graph(Scripted(draft("deny", note), draft("deny", note)), save=False)
+        self.assertEqual(only_notes.recommendation.produced_by, "deterministic_fallback")
 
     def test_model_failure_falls_back_to_rules(self):
         for task in ("reader", "coverage", "risk", "drafter"):

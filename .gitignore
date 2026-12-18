@@ -11,3 +11,9 @@ document_files/
 .service_key_*
 *.db.bak*
 .env
+evals/results/*
+!evals/results/README.md
+!evals/results/baseline.*
+!evals/results/after-*
+!evals/results/gpt-4o*
+!evals/results/holdout.*

@@ -2,9 +2,12 @@
 
 These are business rules agreed for the capstone (D-015); confirm them with the client.
 """
+import json
+import re
+
 from claims_management.schemas import AgentRecommendationIn, DecisionOutcome as O
 
-from .state import Draft
+from .state import NOTES, Draft
 
 
 def allowed_outcomes(facts: dict) -> tuple[set[O], list[str]]:
@@ -21,19 +24,64 @@ def allowed_outcomes(facts: dict) -> tuple[set[O], list[str]]:
     return (set(O) - {O.APPROVE} if reasons else set(O)), reasons
 
 
+def dollars(money: dict | None) -> str | None:
+    """Models are given money already formatted: shown cents, they read them as dollars."""
+    if money is None:
+        return None
+    whole, cents = divmod(money["amount_minor"], 100)
+    return f"${whole:,}.{cents:02d} {money['currency']}"
+
+
 def _squash(text: str) -> str:
     return " ".join(text.split())
+
+
+def _shown(value) -> str:
+    """A field as the model was shown it: true and null, not True and None."""
+    return value if isinstance(value, str) else json.dumps(value)
 
 
 def _citable(dossier: dict, clauses: list[dict]) -> dict[str, dict[str, str]]:
     """{kind: {ref_id: text a quote must come from}}"""
     claim = dossier["claim"]
-    fields = {name: str(claim[name]) for name in ("PolicyID", "ClaimDate", "RepairEstimate")}
-    fields |= {f"IncidentDetails.{k}": str(v) for k, v in claim["IncidentDetails"].items()}
-    fields |= {f"computed_facts.{k}": str(v) for k, v in dossier["computed_facts"].items()}
+    fields = {name: str(claim[name]) for name in ("PolicyID", "ClaimDate")}
+    estimate = claim["RepairEstimate"]
+    fields["RepairEstimate"] = str(dollars(estimate))
+    fields |= {f"RepairEstimate.{k}": str(v) for k, v in (estimate or {}).items()}
+    fields |= {f"IncidentDetails.{k}": _shown(v) for k, v in claim["IncidentDetails"].items()}
+    fields |= {f"computed_facts.{k}": _shown(v) for k, v in dossier["computed_facts"].items()}
     return {"clause": {c["clause_id"]: c["text"] for c in clauses},
             "document": {d["document_id"]: d["untrusted_text"] or "" for d in dossier["documents"]},
             "claim_field": fields}
+
+
+def exclusion_clause_ids(clause_ids: list[str]) -> list[str]:
+    """The policy's clauses that take cover away. Search can miss them, so they are always read."""
+    return [c for c in clause_ids
+            if c.startswith("CLS-EXC-") or c in ("CLS-USE-003", "CLS-USE-004")]
+
+
+def without_notes(draft: Draft) -> Draft:
+    """Drop citations of other nodes' findings. Every other citation is still checked."""
+    kept = [c for c in draft.citations if c.ref_id.split(".")[0] not in NOTES]
+    return draft.model_copy(update={"citations": kept})
+
+
+_OUT_OF_COVER = re.compile(r"outside (of )?the (policy|cover) (period|term)|"
+                           r"(policy|cover) (was |is )?not in force|policy (had|has) (lapsed|expired)",
+                           re.IGNORECASE)
+
+
+def boundary_clause_id(dossier: dict) -> str | None:
+    """A loss on the first or last day of cover is inside it, and the recommendation must say
+    which clause makes it so."""
+    policy, day = dossier["policy"], dossier["claim"]["IncidentDetails"]["incident_date"]
+    in_force = dossier["computed_facts"]["in_force_on_incident_date"]
+    return "CLS-PER-006" if in_force and day in (policy["term_start"], policy["term_end"]) else None
+
+
+def required_period_clause(dossier: dict) -> str | None:
+    return period_clause_id(dossier["computed_facts"]) or boundary_clause_id(dossier)
 
 
 def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
@@ -55,6 +103,22 @@ def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     required = period_clause_id(dossier["computed_facts"])
     if required in citable["clause"] and not any(c.ref_id == required for c in draft.citations):
         errors.append(f"a loss outside the policy period must cite {required}")
+    boundary = boundary_clause_id(dossier)
+    if (boundary in citable["clause"] and draft.outcome == O.APPROVE
+            and not any(c.ref_id == boundary for c in draft.citations)):
+        errors.append(f"the loss is on the first or last day of cover, which is inside it: "
+                      f"an approval must cite {boundary}")
+    if draft.outcome == O.ROUTE:
+        if draft.warning_sign is None:
+            errors.append("'route' must name one listed warning sign in warning_sign; "
+                          "if none applies, choose another outcome")
+        elif (draft.warning_sign == "document_predates_incident"
+              and not dossier["computed_facts"]["documents_dated_before_incident"]):
+            errors.append("no document is dated before the incident (computed_facts)")
+    # Dates are decided by code: a model may not invent a loss outside the policy period.
+    if dossier["computed_facts"]["in_force_on_incident_date"] and _OUT_OF_COVER.search(draft.reasoning):
+        errors.append("the policy was in force on the incident date (computed_facts): "
+                      "do not reason that the loss falls outside the policy period")
     return errors
 
 
