@@ -37,6 +37,10 @@ Three rounds, about 10 minutes, costs money and sends synthetic case data to Ope
 20 more claims, kept out of all tuning, scored with `--holdout`. See
 [holdout-review.md](holdout-review.md). Do not change prompts or rules to suit them.
 
+## Second unseen set (`fresh.jsonl`)
+Written to measure the contradiction check (D-023), with a review sheet in
+[fresh-review.md](fresh-review.md). Score with `--fresh`. Do not tune to it.
+
 ## Gold file (`cases.jsonl`)
 One case per line: `id`, `expected_outcome`, `adversarial`, `rationale`, `input` (claim, policy,
 documents), `expected_facts`, `search_query`, `expected_clauses`, `must_not_contain`.

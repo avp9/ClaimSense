@@ -46,7 +46,7 @@ PHOTO = base64.b64decode(
 def load_cases(path: Path = CASES) -> list[dict]:
     """A short or lopsided case file must not pass quietly."""
     cases = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
-    prefix = "H" if path.stem == "holdout" else "E"
+    prefix = {"holdout": "H", "fresh": "F"}.get(path.stem, "E")
     if [c["id"] for c in cases] != [f"{prefix}{n:02d}" for n in range(1, 21)]:
         raise ValueError(f"Expected cases {prefix}01 to {prefix}20, once each and in order.")
     if Counter(c["expected_outcome"] for c in cases) != {o: 5 for o in OUTCOMES}:
