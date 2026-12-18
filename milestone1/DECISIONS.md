@@ -135,3 +135,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** A loss late on the last day was flagged as suspicious and cited no period clause.
 - **Alternatives considered:** Requiring the period clause on every approval; instruction wording only.
 - **Reason:** Dates are decided by code. The change was made after seeing the miss on that evaluation case, so it is tuned to it.
+
+## D-023 · 2026-12-17 · A route must quote its evidence
+- **Decision:** A draft that routes a claim must supply exact quotes for the warning sign it names: two different sources for a contradiction, the medical note for an earlier injury, the narrative for repeated claims, a theft claim for missing keys. Quotes shorter than 12 characters do not count. A draft that fails twice is replaced by the rules-only fallback, which flags the claim.
+- **Context:** On unseen cases the agents routed 20-27% of honest claims, usually by claiming a contradiction between documents that did not exist.
+- **Alternatives considered:** A second model that checks each claimed contradiction (held back as step 2, to be built only if this is not enough); a stricter prompt alone.
+- **Reason:** Code can verify that a quote exists and that enough sources were named, although not that two true quotes conflict. A failed route becomes a flag, so an adjuster still sees the claim, at the cost of some fraud recall. On a second unseen set (evals/fresh.jsonl) it made no difference with the old test data, and it is unmeasured on the corrected data (the scoring ran out of OpenAI credit). It is kept as a cheap safeguard, not as proof of improvement.

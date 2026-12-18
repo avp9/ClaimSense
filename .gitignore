@@ -17,3 +17,4 @@ evals/results/*
 !evals/results/after-*
 !evals/results/gpt-4o*
 !evals/results/holdout.*
+!evals/results/fresh*

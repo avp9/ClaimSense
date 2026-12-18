@@ -131,7 +131,9 @@ class PipelineTest(unittest.TestCase):
         early = {**bare, "warning_sign": "document_predates_incident"}  # nothing predates it
         state = self.run_graph(Scripted(early, early), CLEAN, save=False)
         self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
-        named = {**bare, "warning_sign": "repeated_claims"}
+        quote = {"kind": "claim_field", "ref_id": "IncidentDetails.narrative",
+                 "quote": "Rear-ended while stopped at a red light."}
+        named = {**draft("route", bare["citations"][0], quote), "warning_sign": "repeated_claims"}
         state = self.run_graph(Scripted(named), CLEAN)
         self.assertEqual(state.recommendation.outcome, O.ROUTE, state.errors)
         self.assertTrue(state.saved)
@@ -146,6 +148,47 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(on("2025-12-31"), "CLS-PER-006")
         self.assertIsNone(on("2025-06-10"))
         self.assertIsNone(on("2025-12-31", in_force=False))  # handled by the lapsed rules
+
+    def test_route_needs_exact_quotes_for_the_sign_it_names(self):
+        narrative = {"kind": "claim_field", "ref_id": "IncidentDetails.narrative",
+                     "quote": "Rear-ended while stopped at a red light."}
+        report = {"kind": "document", "ref_id": "DOC-3001-01",
+                  "quote": "Rear-end collision at a red light."}
+        short = {**report, "quote": "red light"}
+        clause = {"kind": "clause", "ref_id": "CLS-COL-001"}
+        sign = "documents_contradict_account"
+
+        def run(*citations):
+            drafts = [{**draft("route", clause, *citations), "warning_sign": sign}] * 2
+            return self.run_graph(Scripted(*drafts), CLEAN, save=False)
+
+        for weak in ((), (narrative,), (narrative, narrative), (narrative, short)):
+            state = run(*weak)  # none, one, one source twice, a quote too short
+            self.assertEqual(state.recommendation.produced_by, "deterministic_fallback", weak)
+            self.assertEqual(state.recommendation.outcome, O.FLAG)
+            self.assertIn("two different sources", " ".join(state.errors))
+        state = run(narrative, report)
+        self.assertEqual(state.recommendation.outcome, O.ROUTE)
+        self.assertEqual(state.recommendation.produced_by, "model")
+        invented = {**report, "quote": "Driver admitted the car was parked and empty."}
+        state = run(narrative, invented)  # existence is still checked
+        self.assertEqual(state.recommendation.outcome, O.FLAG)
+        self.assertIn("quote does not appear", " ".join(state.errors))
+
+    def test_each_sign_needs_its_own_kind_of_evidence(self):
+        clause = {"kind": "clause", "ref_id": "CLS-COL-001"}
+        report = {"kind": "document", "ref_id": "DOC-3001-01",
+                  "quote": "Rear-end collision at a red light."}
+        narrative = {"kind": "claim_field", "ref_id": "IncidentDetails.narrative",
+                     "quote": "Rear-ended while stopped at a red light."}
+        for sign, citations, routed in (
+                ("injury_predates_incident", [report], False),   # not a medical note
+                ("repeated_claims", [report], False),            # not the narrative
+                ("repeated_claims", [narrative], True),
+                ("theft_keys_unaccounted", [report], False)):    # not a theft claim
+            drafts = [{**draft("route", clause, *citations), "warning_sign": sign}] * 2
+            state = self.run_graph(Scripted(*drafts), CLEAN, save=False)
+            self.assertEqual(state.recommendation.outcome == O.ROUTE, routed, sign)
 
     def test_models_see_money_in_dollars(self):
         model = Scripted(draft("deny"))

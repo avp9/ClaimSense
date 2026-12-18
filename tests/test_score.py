@@ -10,7 +10,7 @@ os.environ["LANGSMITH_TRACING"] = "false"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from evals.run import evaluate, load_cases  # noqa: E402
-from evals.score import HOLDOUT, main, measure, percentile, report  # noqa: E402
+from evals.score import FRESH, HOLDOUT, main, measure, percentile, report  # noqa: E402
 
 INFO = {"date": "d", "model": "m", "commit": "c", "prompts": "p", "cases": "h"}
 
@@ -46,13 +46,15 @@ class ScoreTest(unittest.TestCase):
         self.assertFalse(report([perfect_round()[:3]], INFO)[1])
 
     def test_unseen_cases_load_and_their_facts_match_the_services(self):
-        cases = load_cases(HOLDOUT)
-        results = evaluate(cases)
-        wrong = {cid: r["facts"] + r["safety"] for cid, r in results.items()
-                 if r["facts"] or r["safety"]}
-        self.assertEqual(wrong, {})
-        seen = {c["input"]["claim"]["narrative"] for c in load_cases()}
-        self.assertFalse(seen & {c["input"]["claim"]["narrative"] for c in cases})
+        earlier = {c["input"]["claim"]["narrative"] for c in load_cases()}
+        for path in (HOLDOUT, FRESH):
+            cases = load_cases(path)
+            wrong = {cid: r["facts"] + r["safety"] for cid, r in evaluate(cases).items()
+                     if r["facts"] or r["safety"]}
+            self.assertEqual(wrong, {}, path.name)
+            narratives = {c["input"]["claim"]["narrative"] for c in cases}
+            self.assertFalse(earlier & narratives)
+            earlier |= narratives
 
     def test_offline_run_scores_all_cases(self):
         out = io.StringIO()
