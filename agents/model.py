@@ -43,6 +43,8 @@ class FakeModel:
     name = "fake-model"
 
     def generate(self, task, output, context):
+        if task == "checker":
+            return output(conflict="yes", reason="FAKE MODEL: passages were not compared.")
         facts = context["computed_facts"]
         incident = context["claim"]["IncidentDetails"]
         if task == "reader":
