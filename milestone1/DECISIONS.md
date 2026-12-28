@@ -141,3 +141,15 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** On unseen cases the agents routed 20-27% of honest claims, usually by claiming a contradiction between documents that did not exist.
 - **Alternatives considered:** A second model that checks each claimed contradiction (held back as step 2, to be built only if this is not enough); a stricter prompt alone.
 - **Reason:** Code can verify that a quote exists and that enough sources were named, although not that two true quotes conflict. A failed route becomes a flag, so an adjuster still sees the claim, at the cost of some fraud recall. On a second unseen set (evals/fresh.jsonl) it made no difference with the old test data, and it is unmeasured on the corrected data (the scoring ran out of OpenAI credit). It is kept as a cheap safeguard, not as proof of improvement.
+
+## D-024 · 2026-12-17 · A second model checks a claimed contradiction before it is routed
+- **Decision:** When a draft routes a claim as `documents_contradict_account`, a separate model call sees only the quoted passages, where each came from, and the incident date, and answers whether they can all be true. If it finds no conflict, the drafter is told and may redraft once; a second rejected route becomes the rules-only flag. A failed check also falls back, so a route is never let through unchecked.
+- **Context:** Code can verify a quote exists (D-023) but not that two real quotes conflict, and honest claims were still being routed on wording and detail differences.
+- **Alternatives considered:** More prompt wording; downgrading straight to a flag, which would still be wrong where approve or deny is right.
+- **Reason:** A narrow question, asked without the claim or the fraud list, is harder for a model to answer in a way that agrees with the drafter. Not applied to the earlier-injury sign. Effect is measured on evals/third.jsonl. Result: false routes fell from 13–20% to 0–7%, fraud recall fell from 80% to 60%, accuracy stayed at 70–80% (evals/results).
+
+## D-025 · 2026-12-28 · OpenRouter is an opt-in way to reach the model
+- **Decision:** `CLAIMSENSE_PROVIDER=openrouter` sends model calls through OpenRouter. The default stays OpenAI directly, whichever keys exist.
+- **Context:** A second route to the model was wanted while the OpenAI account was out of credit.
+- **Alternatives considered:** Using OpenRouter whenever its key is present.
+- **Reason:** The provider decides who receives claim data, so it must be chosen on purpose. Tested with a stand-in only: no call has succeeded against OpenRouter.

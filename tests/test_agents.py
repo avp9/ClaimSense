@@ -23,13 +23,15 @@ CLAUSE = {"kind": "clause", "ref_id": "CLS-PER-006"}
 class Scripted(FakeModel):
     """Fake reader, coverage and risk; drafts come from a list. Records what it was shown."""
 
-    def __init__(self, *drafts, fail=None):
-        self.drafts, self.fail, self.seen = list(drafts), fail, []
+    def __init__(self, *drafts, fail=None, checks=()):
+        self.drafts, self.fail, self.seen, self.checks = list(drafts), fail, [], list(checks)
 
     def generate(self, task, output, context):
         self.seen.append((task, context))
         if task == self.fail:
             raise TimeoutError("model timed out")
+        if task == "checker":
+            return output(conflict=self.checks.pop(0) if self.checks else "yes", reason="scripted")
         if task == "drafter" and self.drafts:
             return output(**{"reasoning": "scripted", "confidence": "medium", **self.drafts.pop(0)})
         return super().generate(task, output, context)
@@ -189,6 +191,54 @@ class PipelineTest(unittest.TestCase):
             drafts = [{**draft("route", clause, *citations), "warning_sign": sign}] * 2
             state = self.run_graph(Scripted(*drafts), CLEAN, save=False)
             self.assertEqual(state.recommendation.outcome == O.ROUTE, routed, sign)
+
+    def contradiction(self, outcome="route", sign="documents_contradict_account"):
+        narrative = {"kind": "claim_field", "ref_id": "IncidentDetails.narrative",
+                     "quote": "Rear-ended while stopped at a red light."}
+        report = {"kind": "document", "ref_id": "DOC-3001-01",
+                  "quote": "Rear-end collision at a red light."}
+        return {**draft(outcome, {"kind": "clause", "ref_id": "CLS-COL-001"}, narrative, report),
+                "warning_sign": sign}
+
+    def test_a_claimed_contradiction_is_checked_by_a_model_that_sees_only_the_passages(self):
+        model = Scripted(self.contradiction(), checks=["yes"])
+        state = self.run_graph(model, CLEAN, save=False)
+        self.assertEqual(state.recommendation.outcome, O.ROUTE)
+        self.assertIn("check", state.path)
+        (context,) = [c for task, c in model.seen if task == "checker"]
+        self.assertEqual(set(context), {"incident_date", "passages"})
+        self.assertEqual({p["quote"] for p in context["passages"]},
+                         {"Rear-ended while stopped at a red light.", "Rear-end collision at a red light."})
+        self.assertEqual({p["source"] for p in context["passages"]},
+                         {"the claimant's own account", "police report"})
+
+    def test_when_the_check_finds_no_conflict_the_drafter_gets_a_second_try(self):
+        approve = draft("approve", {"kind": "clause", "ref_id": "CLS-COL-001"})
+        model = Scripted(self.contradiction(), approve, checks=["no"])
+        state = self.run_graph(model, CLEAN, save=False)
+        self.assertEqual((state.recommendation.outcome, state.recommendation.produced_by),
+                         (O.APPROVE, "model"))
+        self.assertEqual(state.draft_attempts, 2)
+        retry = [c for task, c in model.seen if task == "drafter"][1]
+        self.assertIn("do not conflict", retry["rejected_because"][0])
+
+    def test_a_route_the_check_keeps_rejecting_becomes_a_flag(self):
+        model = Scripted(self.contradiction(), self.contradiction(), checks=["no", "no"])
+        state = self.run_graph(model, CLEAN, save=False)
+        self.assertEqual((state.recommendation.outcome, state.recommendation.produced_by),
+                         (O.FLAG, "deterministic_fallback"))
+
+    def test_the_check_runs_only_for_a_claimed_contradiction(self):
+        for body in (draft("approve", {"kind": "clause", "ref_id": "CLS-COL-001"}),
+                     self.contradiction(sign="repeated_claims")):
+            model = Scripted(body)
+            self.run_graph(model, CLEAN, save=False)
+            self.assertNotIn("checker", [task for task, _ in model.seen])
+
+    def test_a_failed_check_does_not_let_the_route_through(self):
+        state = self.run_graph(Scripted(self.contradiction(), fail="checker"), CLEAN, save=False)
+        self.assertEqual(state.recommendation.produced_by, "deterministic_fallback")
+        self.assertIn("checker model failed", state.model_failed)
 
     def test_models_see_money_in_dollars(self):
         model = Scripted(draft("deny"))

@@ -10,6 +10,8 @@ load_dossier → reader* → retrieve_clauses → coverage* → risk* → drafte
 `*` model node. Everything else is code.
 
 The model is OpenAI `gpt-4o-mini` by default (`CLAIMSENSE_MODEL` changes it). `FakeModel` is used by tests.
+To go through OpenRouter instead, set `CLAIMSENSE_PROVIDER=openrouter` and `OPENROUTER_API_KEY`
+(keys start with `sk-or-`). Claim data then passes through OpenRouter as well as the model vendor.
 
 ## Run
 Put your keys in `ClaimSense/.env` (ignored by Git):
@@ -32,7 +34,7 @@ output says `Model unavailable`.
 ## What is sent out
 | To | What |
 |---|---|
-| OpenAI | claim details, document text, policy clauses (`model_context` in `graph.py`) |
+| OpenAI, or OpenRouter when chosen | claim details, document text, policy clauses (`model_context` in `graph.py`) |
 | LangSmith | the graph state and each model call, project `claimsense` |
 
 Claimant tokens, claim history, past decisions and listed drivers are masked in traces (`tracing.py`).
@@ -44,6 +46,7 @@ Error messages are not masked. **Synthetic data only.**
 | Policy not in force | deny, citing the period or cancellation clause |
 | Possible total loss, missing documents, or claimant not a listed driver | anything except approve |
 
+- A route on a claimed contradiction is checked by a second model that sees only the quoted passages.
 - The policy's exclusions are always read, whatever the clause search returns.
 - Cited clauses must have been retrieved; cited documents and fields must exist; quotes must match.
 - Approve and deny need a clause citation.

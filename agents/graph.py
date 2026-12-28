@@ -1,6 +1,7 @@
 """The pipeline.
 
-load_dossier → reader → retrieve_clauses → coverage → risk → drafter → validate → save_draft
+load_dossier → reader → retrieve_clauses → coverage → risk → drafter → validate → [check] → save_draft
+A route on a claimed contradiction also goes through `check`, a second look at the quoted passages.
 Any model failure, or two rejected drafts, goes to `fallback` instead.
 """
 import hashlib
@@ -13,7 +14,7 @@ from claims_management.schemas import AgentRecommendationIn
 from . import rules
 from .gateway_client import GatewayClient
 from .model import Model
-from .state import CoverageFinding, Draft, GraphState, Reading, RiskFinding
+from .state import Check, CoverageFinding, Draft, GraphState, Reading, RiskFinding
 
 MODEL_TRIES = 2  # per model call
 DRAFT_TRIES = 2  # drafts the validator will look at
@@ -92,6 +93,26 @@ def build_graph(model: Model, gateway: GatewayClient):
                 model_name=model.name, trace_id=state.trace_id)
         return update
 
+    def check(state):
+        """A second model sees only the quoted passages. If it finds no conflict the draft goes back."""
+        draft = rules.without_notes(state.draft)
+        context = {"incident_date": state.dossier["claim"]["IncidentDetails"]["incident_date"],
+                   "passages": rules.passages_to_check(draft, state.dossier)}
+        for _ in range(MODEL_TRIES):
+            try:
+                answer = Check.model_validate(model.generate("checker", Check, context).model_dump())
+                break
+            except Exception as error:
+                problem = f"checker model failed: {type(error).__name__}"
+        else:
+            return {"model_failed": problem, "path": ["check"]}
+        update = {"check": answer, "path": ["check"]}
+        if answer.conflict == "no":
+            update["errors"] = ["an independent check found that the quoted passages do not conflict "
+                                f"({answer.reason}); choose another outcome unless a different, real "
+                                "conflict supports routing"]
+        return update
+
     def fallback(state):
         why = state.model_failed or "model drafts failed validation"
         clauses = state.clauses
@@ -119,6 +140,13 @@ def build_graph(model: Model, gateway: GatewayClient):
 
     def after_validate(state):
         if not state.errors:
+            return "check" if rules.needs_check(rules.without_notes(state.draft)) else "save_draft"
+        return "drafter" if state.draft_attempts < DRAFT_TRIES else "fallback"
+
+    def after_check(state):
+        if state.model_failed:
+            return "fallback"
+        if not state.errors:
             return "save_draft"
         return "drafter" if state.draft_attempts < DRAFT_TRIES else "fallback"
 
@@ -130,6 +158,7 @@ def build_graph(model: Model, gateway: GatewayClient):
     graph.add_node("risk", model_node("risk", "risk", RiskFinding, "risk_finding"))
     graph.add_node("drafter", drafter)
     graph.add_node("validate", validate)
+    graph.add_node("check", check)
     graph.add_node("fallback", fallback)
     graph.add_node("save_draft", save_draft)
 
@@ -140,7 +169,8 @@ def build_graph(model: Model, gateway: GatewayClient):
     graph.add_conditional_edges("coverage", *unless_failed("risk"))
     graph.add_conditional_edges("risk", *unless_failed("drafter"))
     graph.add_conditional_edges("drafter", *unless_failed("validate"))
-    graph.add_conditional_edges("validate", after_validate, ["save_draft", "drafter", "fallback"])
+    graph.add_conditional_edges("validate", after_validate, ["check", "save_draft", "drafter", "fallback"])
+    graph.add_conditional_edges("check", after_check, ["save_draft", "drafter", "fallback"])
     graph.add_edge("fallback", "save_draft")
     graph.add_edge("save_draft", END)
     return graph.compile()

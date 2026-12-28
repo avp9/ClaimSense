@@ -33,6 +33,12 @@ class RiskFinding(Strict):
     evidence: list[str] = []  # document IDs or claim fields
 
 
+class Check(Strict):
+    """An independent second look at whether quoted passages conflict."""
+    conflict: Literal["yes", "no"]
+    reason: str = Field(max_length=500)
+
+
 class Draft(Strict):
     """What the drafter may decide. It cannot say who produced it: code does."""
     outcome: DecisionOutcome
@@ -75,6 +81,7 @@ class GraphState(BaseModel):
     coverage_finding: CoverageFinding | None = None
     risk_finding: RiskFinding | None = None
     draft: Draft | None = None
+    check: Check | None = None
     draft_attempts: int = 0
     errors: list[str] = []  # why the latest draft was rejected
     model_failed: str | None = None

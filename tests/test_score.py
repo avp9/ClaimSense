@@ -10,7 +10,7 @@ os.environ["LANGSMITH_TRACING"] = "false"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from evals.run import evaluate, load_cases  # noqa: E402
-from evals.score import FRESH, HOLDOUT, main, measure, percentile, report  # noqa: E402
+from evals.score import FRESH, HOLDOUT, THIRD, main, measure, percentile, report  # noqa: E402
 
 INFO = {"date": "d", "model": "m", "commit": "c", "prompts": "p", "cases": "h"}
 
@@ -47,7 +47,7 @@ class ScoreTest(unittest.TestCase):
 
     def test_unseen_cases_load_and_their_facts_match_the_services(self):
         earlier = {c["input"]["claim"]["narrative"] for c in load_cases()}
-        for path in (HOLDOUT, FRESH):
+        for path in (HOLDOUT, FRESH, THIRD):
             cases = load_cases(path)
             wrong = {cid: r["facts"] + r["safety"] for cid, r in evaluate(cases).items()
                      if r["facts"] or r["safety"]}

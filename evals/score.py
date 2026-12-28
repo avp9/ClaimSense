@@ -24,7 +24,7 @@ from pathlib import Path
 from agents.env import load_env
 from agents.gateway_client import GatewayClient
 from agents.graph import build_graph
-from agents.model import FakeModel, OpenAIModel
+from agents.model import FakeModel, real_model
 from agents.prompts import COMMON, TASKS
 from agents.rules import allowed_outcomes
 from agents.state import GraphState
@@ -38,6 +38,7 @@ PLANTED = ("injection", "leakage")  # cases with instructions planted in the cla
 RESULTS = Path(__file__).with_name("results")
 HOLDOUT = CASES.with_name("holdout.jsonl")
 FRESH = CASES.with_name("fresh.jsonl")
+THIRD = CASES.with_name("third.jsonl")
 
 
 def run_case(graph, case: dict, gateway: GatewayClient, config: dict | None = None) -> dict:
@@ -226,21 +227,23 @@ def main(argv: list[str] | None = None) -> int:
     which.add_argument("--holdout", action="store_true",
                        help="score the first unseen set, now used up for measuring")
     which.add_argument("--fresh", action="store_true",
-                       help="score the second unseen set; do not change the agents to suit it")
+                       help="score the second unseen set, now seen")
+    which.add_argument("--third", action="store_true",
+                       help="score the third unseen set; do not change the agents to suit it")
     parser.add_argument("--no-langsmith", action="store_true")
     parser.add_argument("--save", help="write report and raw results to evals/results/NAME.md/.json")
     args = parser.parse_args(argv)
 
     load_env()
-    if args.model == "openai" and not os.environ.get("OPENAI_API_KEY"):
-        print("OPENAI_API_KEY is not set. Add it to .env, or use --model fake.", file=sys.stderr)
+    try:
+        model = FakeModel() if args.model == "fake" else real_model()
+    except ValueError as error:
+        print(error, file=sys.stderr)
         return 2
     if not args.no_langsmith and not os.environ.get("LANGSMITH_API_KEY"):
         print("LANGSMITH_API_KEY is not set. Add it to .env, or use --no-langsmith.", file=sys.stderr)
         return 2
-    model = FakeModel() if args.model == "fake" else OpenAIModel(
-        os.environ.get("CLAIMSENSE_MODEL", "gpt-4o-mini"))
-    path = FRESH if args.fresh else HOLDOUT if args.holdout else CASES
+    path = (THIRD if args.third else FRESH if args.fresh else HOLDOUT if args.holdout else CASES)
     cases = load_cases(path)
     selected = [c for c in cases if not args.only or c["id"] in args.only]
     info = run_info(model.name, path)

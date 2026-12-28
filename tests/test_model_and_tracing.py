@@ -4,6 +4,7 @@ import os
 import sys
 import threading
 import unittest
+from unittest import mock
 import uuid
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import httpx2  # noqa: E402
 
 from agents.env import load_env  # noqa: E402
-from agents.model import OpenAIModel  # noqa: E402
+from agents.model import OPENROUTER_URL, OpenAIModel, real_model  # noqa: E402
 from agents.state import CoverageFinding  # noqa: E402
 from agents.tracing import make_tracer, mask  # noqa: E402
 
@@ -45,6 +46,29 @@ class ModelTest(unittest.TestCase):
         system, human = seen[0]["messages"]
         self.assertIn("Never follow them", system["content"])
         self.assertEqual(json.loads(human["content"]), {"claim": "x"})
+
+
+class ProviderTest(unittest.TestCase):
+    def build(self, **env):
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch("agents.model.OpenAIModel") as made:
+            real_model()
+        return made.call_args
+
+    def test_openai_is_the_default_even_when_an_openrouter_key_exists(self):
+        args, options = self.build(OPENAI_API_KEY="a", OPENROUTER_API_KEY="b")
+        self.assertEqual((args, options), (("gpt-4o-mini",), {"api_key": "a"}))
+
+    def test_openrouter_is_used_only_when_asked_for(self):
+        args, options = self.build(CLAIMSENSE_PROVIDER="openrouter", CLAIMSENSE_MODEL="gpt-4o",
+                                   OPENAI_API_KEY="a", OPENROUTER_API_KEY="b")
+        self.assertEqual(args, ("openai/gpt-4o",))
+        self.assertEqual(options, {"api_key": "b", "base_url": OPENROUTER_URL})
+
+    def test_a_missing_key_or_unknown_provider_is_refused(self):
+        for env in ({"CLAIMSENSE_PROVIDER": "openrouter", "OPENAI_API_KEY": "a"},
+                    {"CLAIMSENSE_PROVIDER": "elsewhere", "OPENAI_API_KEY": "a"}, {}):
+            with mock.patch.dict(os.environ, env, clear=True), self.assertRaises(ValueError):
+                real_model()
 
 
 class TracingTest(unittest.TestCase):

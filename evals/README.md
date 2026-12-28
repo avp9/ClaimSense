@@ -41,6 +41,10 @@ Three rounds, about 10 minutes, costs money and sends synthetic case data to Ope
 Written to measure the contradiction check (D-023), with a review sheet in
 [fresh-review.md](fresh-review.md). Score with `--fresh`. Do not tune to it.
 
+## Third unseen set (`third.jsonl`)
+Written to measure the contradiction check (D-024), with a review sheet in
+[third-review.md](third-review.md). Score with `--third`. Do not tune to it.
+
 ## Test data hygiene
 Every claim has the location "Not recorded", and each case's damage description must agree with its
 narrative and documents. Otherwise a model sees a contradiction that the test data created. This

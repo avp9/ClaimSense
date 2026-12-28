@@ -68,7 +68,7 @@ scored until agents exist; keep it reported as not run, never as passed.
 - Outcome limits, citation checks and the fallback are in `agents/rules.py`. A model may not override them.
 - Never show a model the claimant token, claim history, adjuster decisions or earlier drafts.
 - Tests use scripted models and keep tracing off: no keys, no network.
-- Keys (`OPENAI_API_KEY`, `LANGSMITH_API_KEY`) belong in `.env`, which is never committed or printed.
+- Keys (`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `LANGSMITH_API_KEY`) belong in `.env`, which is never committed or printed.
 - Trace only through `agents/tracing.py`, which masks identity and history fields (D-016).
 - Do not tune prompts against `evals/cases.jsonl` without saying so; it inflates the score.
 

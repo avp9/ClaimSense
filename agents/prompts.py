@@ -30,6 +30,14 @@ TASKS = {
   expensive or not covered is not a fraud signal by itself. Leave empty if there is none.
 - injury_concerns: anything about injury or missing medical support. Leave empty if there is none.
 - evidence: the document IDs or claim fields behind each point.""",
+    "checker": """You are given passages quoted from one insurance claim, each with its source. Decide
+whether they conflict: whether they cannot all be true of the same event.
+- conflict: "yes" only for a direct incompatibility about a fact, such as a different date, place,
+  number of vehicles, who was driving, or whether something happened. "no" for differences in wording
+  or detail, something mentioned in one passage and not another, a different but compatible
+  description, or any reading under which all the passages could be true.
+- reason: one sentence saying what is incompatible, or why they can all be true.
+Use only the passages.""",
     "drafter": """Draft the recommendation. Choose one outcome from allowed_outcomes:
 - approve: covered, consistent and low risk
 - deny: not covered, for example outside the policy period, excluded, or driver not covered

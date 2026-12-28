@@ -111,6 +111,24 @@ def route_evidence_errors(draft: Draft, dossier: dict) -> list[str]:
                           f"copied exactly; if you cannot supply them, choose another outcome"]
 
 
+def needs_check(draft: Draft) -> bool:
+    return draft.outcome == O.ROUTE and draft.warning_sign == "documents_contradict_account"
+
+
+def passages_to_check(draft: Draft, dossier: dict) -> list[dict]:
+    """The quoted passages behind a claimed contradiction, with where each came from and nothing else."""
+    kinds = {d["document_id"]: d["kind"] for d in dossier["documents"]}
+    passages = []
+    for c in draft.citations:
+        if c.kind == "clause" or not c.quote or len(_squash(c.quote)) < MIN_QUOTE:
+            continue
+        source = (f"{kinds.get(c.ref_id, 'document').replace('_', ' ')}" if c.kind == "document"
+                  else "the claimant's own account" if c.ref_id == "IncidentDetails.narrative"
+                  else f"claim record field {c.ref_id}")
+        passages.append({"source": source, "quote": c.quote})
+    return passages
+
+
 def validate(draft: Draft, dossier: dict, clauses: list[dict]) -> list[str]:
     """Empty list means the draft may be used."""
     errors = []
