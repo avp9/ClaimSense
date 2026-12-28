@@ -20,7 +20,7 @@ from document_store.main import create_app as documents_app  # noqa: E402
 from gateway.access import AREAS, MATRIX, RESTRICTED, redact_claim  # noqa: E402
 from gateway.config import Settings  # noqa: E402
 from gateway.main import create_app  # noqa: E402
-from gateway.seed import DEMO_USERS, seed as seed_users  # noqa: E402
+from gateway.seed import DEMO_USERS, load_passwords, seed as seed_users  # noqa: E402
 from policy_admin import demo as demo_policies  # noqa: E402
 from policy_admin.config import Settings as PolicySettings  # noqa: E402
 from policy_admin.main import create_app as policy_app  # noqa: E402
@@ -64,13 +64,15 @@ class WebTest(unittest.TestCase):
             upstreams={"claims": keyed(claims, "gateway"),
                        "documents": keyed(documents, "gateway"),
                        "policy": keyed(policy, "gateway")})
-        seed_users(gateway.state.sessions)
+        cls.passwords = load_passwords(root / "passwords")
+        seed_users(gateway.state.sessions, cls.passwords)
         cls.apps = [claims, documents, policy, gateway]
         cls.claims = claims
         cls.client = TestClient(gateway)
         cls.users = {}
-        for email, _, role, password in DEMO_USERS:
-            reply = cls.client.post("/api/login", json={"email": email, "password": password})
+        for email, _, role in DEMO_USERS:
+            reply = cls.client.post("/api/login",
+                                    json={"email": email, "password": cls.passwords[email]})
             cls.users[role] = {"Authorization": f"Bearer {reply.json()['token']}"}
         agent = {"Authorization": f"Bearer {issue_token(SECRET, 'agent-1', 'agent_service')}",
                  "Idempotency-Key": "web-test-route"}
@@ -172,6 +174,23 @@ class WebTest(unittest.TestCase):
         self.assertNotIn("wrong", json.dumps(entries))
         self.assertEqual(self.get("adjuster", "/api/audit").status_code, 403)
         self.assertEqual(self.client.get("/api/claims").status_code, 401)
+
+    def test_passwords_are_generated_kept_and_replaced(self):
+        path = Path(self.tmp.name) / "other-passwords"
+        first = load_passwords(path)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(load_passwords(path), first)  # kept between starts
+        self.assertEqual(len(set(first.values())), len(DEMO_USERS))
+        sessions = self.apps[-1].state.sessions
+        email = DEMO_USERS[0][0]
+        sign_in = lambda password: self.client.post(
+            "/api/login", json={"email": email, "password": password}).status_code
+        try:
+            self.assertEqual(seed_users(sessions, first), len(DEMO_USERS))
+            self.assertEqual(sign_in(self.passwords[email]), 401)  # the old one stops working
+            self.assertEqual(sign_in(first[email]), 200)
+        finally:
+            seed_users(sessions, self.passwords)
 
     def test_pages_are_served_with_a_content_policy(self):
         for url in ("/", "/app.js", "/style.css"):

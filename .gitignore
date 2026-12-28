@@ -11,6 +11,7 @@ document_files/
 .service_key_*
 *.db.bak*
 .env
+.demo_passwords
 evals/results/*
 !evals/results/README.md
 !evals/results/baseline.*

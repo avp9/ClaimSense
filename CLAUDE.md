@@ -114,7 +114,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 - Keyword search for now; replace `search.py` with pgvector later (D-009, D-011).
 
 ## Gateway
-- The front-end is served at `/`. Sign-ins are seeded by `python3 -m gateway.seed`; demo passwords are in that file.
+- The front-end is served at `/`. Sign-ins are seeded by `python3 -m gateway.seed`; random passwords are written to `.demo_passwords`, which is never committed.
 - `gateway/access.py` is the access table. Apply it to every new response a user can reach (D-026).
 - Render claim and document text with `textContent` only, never as HTML.
 - Personal data stays out of the dossier; it comes from `/claims/{id}/records`.
