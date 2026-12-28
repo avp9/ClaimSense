@@ -153,3 +153,11 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Context:** A second route to the model was wanted while the OpenAI account was out of credit.
 - **Alternatives considered:** Using OpenRouter whenever its key is present.
 - **Reason:** The provider decides who receives claim data, so it must be chosen on purpose. Tested with a stand-in only: no call has succeeded against OpenRouter.
+
+## D-026 · 2026-12-28 · A web front-end with five roles, enforced by the gateway
+- **Decision:** The gateway serves a plain HTML and JavaScript front-end with email and password sign-in. One table (`gateway/access.py`) says what each role may read or write, and the gateway applies it to every response. Personal data, payments and fraud flags are held apart from the claim record and are never part of the dossier the AI reads. Users see their assigned claims; the auditor sees all.
+- **Context:** The client gave an access table for Claims Intake, Claims Adjuster, Fraud Investigator, Customer Service and Auditor.
+- **Alternatives considered:** Hiding sections in the browser only; a separate front-end framework with its own build.
+- **Reason:** The gateway is the only service users can reach, so one filter there covers every screen and route, and needs no build step.
+- **Readings of the table:** Intake's read access to fraud flags, in the original table, was revoked at the user's request on 2026-12-28. Adjusters and intake have no access to fraud flags, so a claim referred to investigators shows to them only as "under special review". Every request is logged automatically; only the auditor can view the log. "W" permissions are not built yet (part B).
+- **Limits:** Demo passwords are in `gateway/seed.py`, in a public repository: local use only. No sign-in lockout. Free text written by the AI for a "flag" outcome is shown to adjusters and could mention a suspicion.

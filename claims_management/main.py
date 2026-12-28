@@ -13,7 +13,8 @@ from .auth import (ApiError, Principal, audit, current_principal, forbid,
                    require_claim_access)
 from .config import Settings, load_settings
 from .db import (AdjusterDecisionRow, AgentRecommendationRow, AuditRow, ClaimAccessRow,
-                 ClaimHistoryRow, ClaimRow, IdempotencyRow, make_session_factory, utcnow)
+                 ClaimantRow, ClaimHistoryRow, ClaimRow, FraudFlagRow, IdempotencyRow,
+                 PaymentRow, make_session_factory, utcnow)
 
 WRITE_ATTEMPTS = 20
 
@@ -78,6 +79,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if view is None:
             raise ApiError(404, "not_found", "Claim not found.")
         return view
+
+    @app.get("/claims/{claim_id}/records")
+    def get_records(claim_id: str, request: Request,
+                    principal: Principal = Depends(current_principal)):
+        """Personal data, payments and fraud flags. The gateway filters them by role."""
+        if request.state.caller != "gateway":
+            forbid(request, principal)
+        require_claim_access(request, principal, claim_id)
+        with request.app.state.sessions() as session:
+            row = session.get(ClaimRow, claim_id)
+            if row is not None:
+                person = session.get(ClaimantRow, row.claimant_token)
+                payments = session.scalars(select(PaymentRow).where(PaymentRow.claim_id == claim_id)
+                                           .order_by(PaymentRow.payment_id)).all()
+                flags = session.scalars(select(FraudFlagRow).where(FraudFlagRow.claim_id == claim_id)
+                                        .order_by(FraudFlagRow.id)).all()
+        audit(request, principal.user_id, principal.role, "ok" if row else "not_found")
+        if row is None:
+            raise ApiError(404, "not_found", "Claim not found.")
+        return {
+            "claimant": person and {"name": person.name, "email": person.email,
+                                    "phone": person.phone, "address": person.address},
+            "payments": [{"payment_id": p.payment_id, "amount_minor": p.amount_minor,
+                          "status": p.status, "paid_on": p.paid_on} for p in payments],
+            "fraud_flags": [{"status": f.status, "reason": f.reason, "raised_by": f.raised_by,
+                             "raised_at": f.raised_at} for f in flags],
+        }
 
     @app.put("/claims/{claim_id}/agent-recommendation",
              response_model=schemas.AgentRecommendation)

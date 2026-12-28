@@ -50,5 +50,8 @@ def seed(sessions, files_dir: Path) -> int:
 
 if __name__ == "__main__":
     settings = load_settings()
-    count = seed(make_session_factory(settings.database_url), settings.files_dir)
+    from . import demo
+
+    sessions = make_session_factory(settings.database_url)
+    count = seed(sessions, settings.files_dir) + demo.seed(sessions, settings.files_dir)
     print(f"Seeded {count} new document(s).")

@@ -75,6 +75,35 @@ class IdempotencyRow(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class ClaimantRow(Base):
+    """Personal data, kept apart from claims so it never reaches a model (D-026). All invented."""
+    __tablename__ = "claimants"
+    claimant_token: Mapped[str] = mapped_column(String(20), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    email: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(30))
+    address: Mapped[str] = mapped_column(String(200))
+
+
+class PaymentRow(Base):
+    __tablename__ = "payments"
+    payment_id: Mapped[str] = mapped_column(String(20), primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.claim_id"), index=True)
+    amount_minor: Mapped[int]
+    status: Mapped[str] = mapped_column(String(10))  # pending or paid
+    paid_on: Mapped[date | None]
+
+
+class FraudFlagRow(Base):
+    __tablename__ = "fraud_flags"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    claim_id: Mapped[str] = mapped_column(ForeignKey("claims.claim_id"), index=True)
+    status: Mapped[str] = mapped_column(String(10))  # open or cleared
+    reason: Mapped[str] = mapped_column(Text)
+    raised_by: Mapped[str] = mapped_column(String(64))
+    raised_at: Mapped[datetime]
+
+
 class AuditRow(AuditColumns, Base):
     pass
 

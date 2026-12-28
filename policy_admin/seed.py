@@ -127,4 +127,7 @@ def seed(sessions) -> int:
 
 
 if __name__ == "__main__":
-    print(f"Seeded {seed(make_session_factory(load_settings().database_url))} new policy(ies).")
+    from . import demo
+
+    sessions = make_session_factory(load_settings().database_url)
+    print(f"Seeded {seed(sessions) + demo.seed(sessions)} new policy(ies).")

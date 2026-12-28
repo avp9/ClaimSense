@@ -70,7 +70,7 @@ services:
 
   gateway:
     <<: *service
-    command: uvicorn --factory gateway.main:create_app --host 0.0.0.0 --port 8000
+    command: sh -c "python -m gateway.seed && exec uvicorn --factory gateway.main:create_app --host 0.0.0.0 --port 8000"
     environment:
       GATEWAY_DATABASE_URL: sqlite:////data/gateway.db
       CLAIMS_URL: http://claims:8001
