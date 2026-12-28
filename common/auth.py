@@ -12,7 +12,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from .config import JWT_ALGORITHM, JWT_AUDIENCE, JWT_ISSUER
 from .db import utcnow
 
-ROLES = {"adjuster", "agent_service", "auditor"}
+ROLES = {"intake", "adjuster", "fraud_investigator", "customer_service", "auditor", "agent_service"}
 bearer = HTTPBearer(auto_error=False)
 
 

@@ -12,6 +12,7 @@ Claims adjudication co-pilot capstone (motor insurer). A system recommends; a li
 | `gateway/` | Gateway and claim assembler (port 8000), the only service users call |
 | `policy_admin/` | Policy administration service (FastAPI, port 8003, read only) |
 | `common/` | Tokens, audit, errors, database helpers and the access guard shared by the services |
+| `gateway/web/` | Front-end: sign-in, claim list and claim detail (served at `/`) |
 | `agents/` | LangGraph pipeline, a client of the gateway (see `agents/README.md`) |
 | `evals/` | Evaluation gate: 20 gold cases and the runner |
 | `tests/` | Service tests (`unittest`) |
@@ -113,6 +114,10 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 - Keyword search for now; replace `search.py` with pgvector later (D-009, D-011).
 
 ## Gateway
+- The front-end is served at `/`. Sign-ins are seeded by `python3 -m gateway.seed`; random passwords are written to `.demo_passwords`, which is never committed.
+- `gateway/access.py` is the access table. Apply it to every new response a user can reach (D-026).
+- Render claim and document text with `textContent` only, never as HTML.
+- Personal data stays out of the dossier; it comes from `/claims/{id}/records`.
 - Users and agents call only the gateway. It assembles the dossier and passes the draft write through.
 - Every service request needs the user's token and the caller's `X-Service-Key`. ClaimsManagement
   accepts gateway, documents and policy; only the gateway may write. The other two accept the gateway only.
@@ -123,7 +128,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 ## Known gaps
 - Every service holds the token-signing secret, so any of them could create a user token.
 - The model's decision quality is measured by `evals/score.py` (baseline in `evals/results/`), not enforced in CI.
-- Adjuster-facing request and confirm/override are not built.
+- Adjuster-facing request and confirm/override are not built. The screens are read only.
 - Service keys are shared secrets over plain HTTP on localhost; production needs TLS and network isolation.
 - Not tested against PostgreSQL.
 - `attach_dossier` (in the contracts) and S3 storage are not built.

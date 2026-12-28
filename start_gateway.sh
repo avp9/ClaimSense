@@ -25,4 +25,6 @@ fi
 
 source scripts/dev_secrets.sh
 
+python3 -m gateway.seed
+
 exec python3 -m uvicorn --factory gateway.main:create_app --host "$HOST" --port "$PORT"
