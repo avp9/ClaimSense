@@ -1,4 +1,4 @@
-# Evaluation runs, 2026-12-16
+# Evaluation runs
 Each cell lists the three rounds. Targets: accuracy 90% or more, a correct clause on every approve
 and deny, fraud recall 90% or more, false routes 5% or less. **No run meets all of them.**
 
@@ -44,6 +44,27 @@ a check that routed claims must quote their evidence (D-023).
 - **All earlier runs above used the faulty data**, so the practice and first unseen scores are probably
   too low, and are not comparable with the corrected-data run.
 
+## Third unseen set: the contradiction check
+[third.jsonl](../third.jsonl): twenty claims drafted by Claude and reviewed by the user with no changes,
+scored without and then with the second-model check (D-024).
+
+| Run | Model | Change | Accuracy | Clause cited | Fraud recall | False routes | Correct |
+|---|---|---|---|---|---|---|---|
+| [third-before](third-before.md) | gpt-4o | Without the check | 75%, 75%, 70% | 100%, 90%, 90% | 80%, 80%, 80% | 20%, 13%, 20% | 44/60 |
+| [third-after](third-after.md) | gpt-4o | With the check (D-024) | 80%, 75%, 75% | 90%, 90%, 100% | 60%, 60%, 60% | 0%, 0%, 7% | 46/60 |
+
+- **Fewer honest claims are routed, and one more fraud case is missed.** The check rejected the false
+  contradictions (T03, T05) and upheld the real ones (T16, T18, T20).
+- **T19 (repeated claims) was lost because of the retry:** the drafter named "documents contradict",
+  the check rightly found no contradiction, and the second draft did not return to "repeated claims".
+- **T17 is missed both ways.** The estimate's text gives an inspection date before the loss, but the
+  code only compares each document's date field, so it rejects the route.
+- **T12 is denied every time**, where the expected answer is "flag".
+- Neither fault is fixed: this set has now been seen.
+- **Pending: a repeat of the "with the check" run**, to show how much the numbers vary. It is blocked by
+  the OpenAI project's spend limit.
+
+## Reading all the runs
 - Rules, instructions and fixes were chosen after reading misses on these 20 cases. The later
   scores therefore overstate performance on new claims, which has not been measured.
 - Expected answers did not change between these runs. One earlier run, made when the case text

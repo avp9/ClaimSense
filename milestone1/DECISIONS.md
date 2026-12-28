@@ -146,4 +146,10 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Decision:** When a draft routes a claim as `documents_contradict_account`, a separate model call sees only the quoted passages, where each came from, and the incident date, and answers whether they can all be true. If it finds no conflict, the drafter is told and may redraft once; a second rejected route becomes the rules-only flag. A failed check also falls back, so a route is never let through unchecked.
 - **Context:** Code can verify a quote exists (D-023) but not that two real quotes conflict, and honest claims were still being routed on wording and detail differences.
 - **Alternatives considered:** More prompt wording; downgrading straight to a flag, which would still be wrong where approve or deny is right.
-- **Reason:** A narrow question, asked without the claim or the fraud list, is harder for a model to answer in a way that agrees with the drafter. Not applied to the earlier-injury sign. Effect is measured on evals/third.jsonl.
+- **Reason:** A narrow question, asked without the claim or the fraud list, is harder for a model to answer in a way that agrees with the drafter. Not applied to the earlier-injury sign. Effect is measured on evals/third.jsonl. Result: false routes fell from 13–20% to 0–7%, fraud recall fell from 80% to 60%, accuracy stayed at 70–80% (evals/results).
+
+## D-025 · 2026-12-28 · OpenRouter is an opt-in way to reach the model
+- **Decision:** `CLAIMSENSE_PROVIDER=openrouter` sends model calls through OpenRouter. The default stays OpenAI directly, whichever keys exist.
+- **Context:** A second route to the model was wanted while the OpenAI account was out of credit.
+- **Alternatives considered:** Using OpenRouter whenever its key is present.
+- **Reason:** The provider decides who receives claim data, so it must be chosen on purpose. Tested with a stand-in only: no call has succeeded against OpenRouter.
