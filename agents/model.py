@@ -1,8 +1,9 @@
-"""The model interface, the OpenAI model, and a fake one for tests.
+"""The model interface, the OpenAI model (direct or through OpenRouter), and a fake one for tests.
 
 A model gets text and returns a typed answer. It is given no tools and no network access.
 """
 import json
+import os
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
@@ -35,6 +36,26 @@ class OpenAIModel:
         structured = self.chat.with_structured_output(output, method="function_calling")
         return structured.invoke([("system", system_prompt(task)),
                                   ("human", json.dumps(context))])
+
+
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+KEY_NAMES = {"openai": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+
+
+def real_model(**options) -> OpenAIModel:
+    """The model the settings ask for. CLAIMSENSE_PROVIDER is "openai" (default) or "openrouter";
+    it is never guessed from which keys exist, because it decides who receives the claim data."""
+    provider = os.environ.get("CLAIMSENSE_PROVIDER", "openai")
+    if provider not in KEY_NAMES:
+        raise ValueError('CLAIMSENSE_PROVIDER must be "openai" or "openrouter"')
+    key = os.environ.get(KEY_NAMES[provider])
+    if not key:
+        raise ValueError(f"{KEY_NAMES[provider]} is not set. Add it to .env, or use --model fake.")
+    name = os.environ.get("CLAIMSENSE_MODEL", "gpt-4o-mini")
+    if provider == "openrouter":
+        name = name if "/" in name else f"openai/{name}"  # OpenRouter names the vendor
+        options = {"base_url": OPENROUTER_URL, **options}
+    return OpenAIModel(name, api_key=key, **options)
 
 
 class FakeModel:

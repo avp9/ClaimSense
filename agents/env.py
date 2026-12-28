@@ -8,7 +8,7 @@ from pathlib import Path
 from common.config import BASE_DIR
 
 NAMES = {"OPENAI_API_KEY", "LANGSMITH_API_KEY", "LANGSMITH_ENDPOINT", "LANGSMITH_PROJECT",
-         "CLAIMSENSE_MODEL"}
+         "CLAIMSENSE_MODEL", "CLAIMSENSE_PROVIDER", "OPENROUTER_API_KEY"}
 
 
 def load_env(path: Path = BASE_DIR / ".env") -> None:

@@ -19,7 +19,7 @@ from common.config import load_secret
 from .env import load_env
 from .gateway_client import GatewayClient, GatewayError
 from .graph import build_graph
-from .model import FakeModel, OpenAIModel
+from .model import FakeModel, real_model
 from .state import GraphState
 from .tracing import make_tracer
 
@@ -37,10 +37,11 @@ def main() -> int:
     load_env()
     model, config, flush = FakeModel(), {}, None
     if args.model == "openai":
-        if not os.environ.get("OPENAI_API_KEY"):
-            print("OPENAI_API_KEY is not set. Add it to .env, or use --model fake.", file=sys.stderr)
+        try:
+            model = real_model()
+        except ValueError as error:
+            print(error, file=sys.stderr)
             return 1
-        model = OpenAIModel(os.environ.get("CLAIMSENSE_MODEL", "gpt-4o-mini"))
         if not args.no_trace and os.environ.get("LANGSMITH_API_KEY"):
             tracer, flush = make_tracer()
             run_id = uuid.uuid4()

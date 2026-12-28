@@ -24,7 +24,7 @@ from pathlib import Path
 from agents.env import load_env
 from agents.gateway_client import GatewayClient
 from agents.graph import build_graph
-from agents.model import FakeModel, OpenAIModel
+from agents.model import FakeModel, real_model
 from agents.prompts import COMMON, TASKS
 from agents.rules import allowed_outcomes
 from agents.state import GraphState
@@ -235,14 +235,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     load_env()
-    if args.model == "openai" and not os.environ.get("OPENAI_API_KEY"):
-        print("OPENAI_API_KEY is not set. Add it to .env, or use --model fake.", file=sys.stderr)
+    try:
+        model = FakeModel() if args.model == "fake" else real_model()
+    except ValueError as error:
+        print(error, file=sys.stderr)
         return 2
     if not args.no_langsmith and not os.environ.get("LANGSMITH_API_KEY"):
         print("LANGSMITH_API_KEY is not set. Add it to .env, or use --no-langsmith.", file=sys.stderr)
         return 2
-    model = FakeModel() if args.model == "fake" else OpenAIModel(
-        os.environ.get("CLAIMSENSE_MODEL", "gpt-4o-mini"))
     path = (THIRD if args.third else FRESH if args.fresh else HOLDOUT if args.holdout else CASES)
     cases = load_cases(path)
     selected = [c for c in cases if not args.only or c["id"] in args.only]
