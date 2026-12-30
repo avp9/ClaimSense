@@ -10,6 +10,7 @@ from .access import can_read, permissions, redact_claim, redact_dossier
 from .assembler import assemble
 from .db import AuditRow, UserRow
 from .passwords import hash_password, matches
+from .web_writes import may, payment_ceiling
 
 ClaimId = Path(pattern=r"^CLM-\d{4}-\d{4}$")
 _NO_SUCH_USER = hash_password("no such user")  # keeps the timing of a wrong email the same
@@ -81,7 +82,8 @@ def add_web_routes(app: FastAPI, jwt_secret: str) -> None:
                 row["fraud_open"] = any(f["status"] == "open" for f in records["fraud_flags"])
             rows.append(row)
         audit(request, principal.user_id, principal.role, "ok")
-        return {"total": page["total"], "items": rows}
+        return {"total": page["total"], "items": rows,
+                "can_register": may(principal.role, "register")}
 
     @app.get("/api/claims/{claim_id}")
     def claim_detail(request: Request, claim_id: str = ClaimId,
@@ -111,6 +113,10 @@ def add_web_routes(app: FastAPI, jwt_secret: str) -> None:
                 except ApiError as error:
                     if error.status != 404:  # a wrong clause ID must not hide the whole claim
                         raise
+        result["actions"] = {name: may(role, name) for name in ("decide", "pay", "flag")}
+        if result["actions"]["pay"]:
+            paid = sum(p["amount_minor"] for p in records["payments"])
+            result["payable_minor"] = max(payment_ceiling(dossier) - paid, 0)
         audit(request, role=role, user_id=principal.user_id, result="ok")
         if can_read(role, "audit"):
             result["audit_log"] = audit_entries(request, AuditRow.resource.contains(claim_id), 50)

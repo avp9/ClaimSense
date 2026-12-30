@@ -12,6 +12,7 @@ from . import schemas
 from .auth import (ApiError, Principal, audit, current_principal, forbid,
                    require_claim_access)
 from .config import Settings, load_settings
+from .writes import add_write_routes
 from .db import (AdjusterDecisionRow, AgentRecommendationRow, AuditRow, ClaimAccessRow,
                  ClaimantRow, ClaimHistoryRow, ClaimRow, FraudFlagRow, IdempotencyRow,
                  PaymentRow, make_session_factory, utcnow)
@@ -51,6 +52,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.jwt_secret = settings.jwt_secret
     app.state.sessions = make_session_factory(settings.database_url)
     app.state.audit_model = AuditRow
+
+    add_write_routes(app)
 
     @app.get("/claims", response_model=schemas.ClaimList)
     def list_claims(request: Request, principal: Principal = Depends(current_principal),

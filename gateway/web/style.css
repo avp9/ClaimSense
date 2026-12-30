@@ -51,3 +51,10 @@ td:first-child { white-space: nowrap; }
   td .pill { padding: 2px 8px; font-size: 12px; }
   td button { padding: 4px 10px; }
 }
+select, textarea { font: inherit; border: 1px solid #d5d8df; border-radius: 8px; padding: 8px 12px; width: 100%; background: #fff; }
+form.action + form.action { margin-top: 24px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 20px; margin-bottom: 14px; }
+.fields label span { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+.fields label:has(textarea) { grid-column: 1 / -1; }
+.fields input[type="checkbox"] { width: auto; }
+button:disabled { opacity: .5; cursor: default; }

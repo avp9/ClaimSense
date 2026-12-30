@@ -103,8 +103,108 @@ function table(headings, rows) {
     el("tbody", null, rows)));
 }
 
+// One form, one Idempotency-Key: sending it twice writes once.
+function actionForm(title, fields, button, send) {
+  const key = crypto.randomUUID();
+  const error = el("p", {class: "error", role: "alert"});
+  const submit = el("button", {class: "primary", type: "submit"}, button);
+  return el("form", {class: "action", onsubmit: async (event) => {
+    event.preventDefault();
+    error.textContent = "";
+    submit.disabled = true;
+    try { await send(key); }
+    catch (problem) { error.textContent = problem.message; submit.disabled = false; }
+  }}, el("h2", null, title), el("div", {class: "fields"}, fields), submit, error);
+}
+
+const post = async (path, key, body) => (await request(path, {method: "POST",
+  headers: {"Content-Type": "application/json", "Idempotency-Key": key}, body: JSON.stringify(body)})).json();
+const field = (name, input) => el("label", null, el("span", null, name), input);
+const input = (attrs) => el("input", {required: "", ...attrs});
+const choice = (options) => el("select", null, options.map(([value, name]) => el("option", {value}, name)));
+const textarea = (attrs) => el("textarea", {required: "", rows: "3", ...attrs});
+
+// Money is read as text and turned into whole cents without floating point.
+function cents(text) {
+  const match = text.trim().replace(/^\$/, "").replace(/,/g, "").match(/^(\d{1,7})(\.(\d{1,2}))?$/);
+  if (!match) throw new Error("Enter an amount such as 1250 or 1250.50.");
+  return Number(match[1]) * 100 + Number((match[3] || "").padEnd(2, "0"));
+}
+
+async function showNewClaim() {
+  const policy = input({placeholder: "POL-9000001", pattern: "POL-\\d{7}"});
+  const person = {name: input({}), email: input({type: "email"}), phone: input({}), address: input({})};
+  const day = input({type: "date", max: new Date().toISOString().slice(0, 10)});
+  const time = el("input", {type: "time"});
+  const loss = choice(["collision", "comprehensive", "theft", "glass", "weather", "other"].map((v) => [v, words(v)]));
+  const place = input({});
+  const damage = input({});
+  const narrative = textarea({minlength: "10"});
+  const injury = el("input", {type: "checkbox"});
+  const witnesses = input({type: "number", min: "0", value: "0"});
+  const estimate = el("input", {inputmode: "decimal", placeholder: "Leave empty if not received"});
+  page(el("p", null, el("button", {onclick: () => goTo("")}, "← Back to claims")),
+    el("h1", null, "Register a claim"),
+    el("div", {class: "card"}, actionForm("Claim details", [
+      field("Policy number", policy), field("Claimant name", person.name), field("Email", person.email),
+      field("Phone", person.phone), field("Address", person.address), field("Incident date", day),
+      field("Time (optional)", time), field("Loss type", loss), field("Location", place),
+      field("Damage", damage), field("Witnesses", witnesses), field("Injury reported", injury),
+      field("Repair estimate in dollars", estimate), field("What happened", narrative),
+    ], "Register claim", async (key) => {
+      const reply = await post("/api/claims", key, {
+        policy_id: policy.value.trim(),
+        claimant: Object.fromEntries(Object.entries(person).map(([k, v]) => [k, v.value.trim()])),
+        incident: {incident_date: day.value, incident_time_local: time.value || null, loss_type: loss.value,
+          location: place.value.trim(), narrative: narrative.value.trim(), damage_description: damage.value.trim(),
+          injury_reported: injury.checked, witnesses: Number(witnesses.value)},
+        repair_estimate_minor: estimate.value.trim() ? cents(estimate.value) : null});
+      goTo("#/claim/" + reply.claim_id);
+    })));
+}
+
+function actionsCard(claimId, data) {
+  const forms = [];
+  const open = !["approved", "rejected", "closed"].includes(data.status);
+  if (data.actions.decide && open) {
+    const outcome = choice([["approve", "Approve"], ["deny", "Deny"], ["flag", "Flag for follow-up"],
+      ["route", "Refer for special review"]]);
+    const reasoning = textarea({minlength: "5"});
+    forms.push(actionForm("Record a decision", [field("Outcome", outcome), field("Reasoning", reasoning)],
+      "Record decision", async (key) => {
+        await post(`/api/claims/${claimId}/decision`, key, {outcome: outcome.value, reasoning: reasoning.value.trim()});
+        await render();
+      }));
+  }
+  if (data.actions.pay && data.status === "approved" && data.payable_minor > 0) {
+    const amount = input({inputmode: "decimal"});
+    const state = choice([["pending", "Pending"], ["paid", "Paid"]]);
+    forms.push(actionForm(`Record a payment (up to ${money(data.payable_minor)})`,
+      [field("Amount in dollars", amount), field("Status", state)], "Record payment", async (key) => {
+        await post(`/api/claims/${claimId}/payment`, key, {amount_minor: cents(amount.value), status: state.value});
+        await render();
+      }));
+  }
+  if (data.actions.flag) {
+    const flagged = data.fraud_flags.some((f) => f.status === "open");
+    const reason = textarea({minlength: "5"});
+    forms.push(actionForm(flagged ? "Clear the fraud flag" : "Raise a fraud flag", [field("Reason", reason)],
+      flagged ? "Clear flag" : "Raise flag", async (key) => {
+        await post(`/api/claims/${claimId}/fraud-flag`, key,
+          {action: flagged ? "clear" : "raise", reason: reason.value.trim()});
+        await render();
+      }));
+  }
+  return forms.length ? el("section", {class: "card actions"}, forms) : null;
+}
+
+function goTo(hash) {
+  if (window.location.hash === hash) render();
+  else window.location.hash = hash;
+}
+
 async function showList() {
-  const {items} = await get("/api/claims");
+  const {items, can_register} = await get("/api/claims");
   const filters = can("fraud") ? [...FILTERS, ["fraud", "Fraud review"]] : FILTERS;
   const matches = (row, key) => key === "all" || (key === "fraud" ? row.fraud_open : row.status === key);
   const bar = el("div", {class: "toolbar"});
@@ -144,6 +244,8 @@ async function showList() {
     if (document.activeElement === document.body && search) box.focus();
   }
   page(el("h1", null, session.user.role === "auditor" ? "All claims" : "My claims"),
+    can_register ? el("p", null, el("button", {class: "primary", onclick: () => goTo("#/new")},
+      "New claim")) : null,
     el("div", {class: "card"}, bar, body));
   draw();
 }
@@ -216,6 +318,7 @@ async function showClaim(claimId) {
       data.documents.length ? data.documents.map((doc) => documentBlock(claimId, doc))
         : el("p", {class: "muted"}, "No documents on file.")),
     recommendationCard(data),
+    actionsCard(claimId, data),
     policyCard(data),
     data.payments ? card("Payments", data.payments.length ? table(["Payment", "Amount", "Status", "Paid on"],
       data.payments.map((p) => el("tr", null, [p.payment_id, money(p.amount_minor), words(p.status), p.paid_on || "—"]
@@ -248,6 +351,7 @@ async function render() {
   try {
     if (claim) await showClaim(claim[1]);
     else if (location.hash === "#/audit") await showAudit();
+    else if (location.hash === "#/new") await showNewClaim();
     else await showList();
     window.scrollTo(0, 0);
   } catch (problem) {

@@ -161,3 +161,12 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Reason:** The gateway is the only service users can reach, so one filter there covers every screen and route, and needs no build step.
 - **Readings of the table:** Intake's read access to fraud flags, in the original table, was revoked at the user's request on 2026-12-28. Adjusters and intake have no access to fraud flags, so a claim referred to investigators shows to them only as "under special review". Every request is logged automatically; only the auditor can view the log. "W" permissions are not built yet (part B).
 - **Limits:** Demo passwords are random and kept in the ignored file `.demo_passwords` (passwords first committed with this decision are public in git history and are replaced on the next start). No sign-in lockout. Free text written by the AI for a "flag" outcome is shown to adjusters and could mention a suspicion.
+
+## D-027 · 2026-12-28 · Write actions on the screens, with the limits held in code
+- **Decision:** Intake registers claims, the adjuster records decisions and payments, and the fraud investigator raises or clears flags. Every write is idempotent and commits with its history entry. A payment is a record only; no money moves.
+- **Rules code applies, whoever asks:** a claim is decided approve or deny once; no approval when the policy was not in force on the incident date; no approval or payment while a fraud flag is open; payments only on an approved claim, never above the least of estimate, vehicle value and cover limit, less the deductible.
+- **Referral:** an adjuster who refers a claim for special review opens a flag and gives the investigators access to it. The adjuster still cannot read fraud flags.
+- **New claims:** go to the registering intake user, the adjusters, customer service and the AI pipeline. A claimant whose name matches the policyholder keeps that policyholder's token.
+- **Alternatives considered:** Letting the adjuster override cover dates or the payment limit with a reason.
+- **Reason:** The non-negotiable rules give dates and money to code. An override path would need its own approver.
+- **Not built:** document upload, editing a registered claim, reopening a decision, reassigning claims.

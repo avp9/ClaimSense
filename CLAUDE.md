@@ -115,6 +115,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 
 ## Gateway
 - The front-end is served at `/`. Sign-ins are seeded by `python3 -m gateway.seed`; random passwords are written to `.demo_passwords`, which is never committed.
+- Write actions are in `gateway/web_writes.py` and `claims_management/writes.py`; check the role in both (D-027).
 - `gateway/access.py` is the access table. Apply it to every new response a user can reach (D-026).
 - Render claim and document text with `textContent` only, never as HTML.
 - Personal data stays out of the dossier; it comes from `/claims/{id}/records`.
@@ -128,13 +129,13 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 ## Known gaps
 - Every service holds the token-signing secret, so any of them could create a user token.
 - The model's decision quality is measured by `evals/score.py` (baseline in `evals/results/`), not enforced in CI.
-- Adjuster-facing request and confirm/override are not built. The screens are read only.
+- Adjusters record a decision, but it is not compared with the AI recommendation (confirm/override rate).
+- No document upload, claim editing, reopening or reassignment on the screens.
 - Service keys are shared secrets over plain HTTP on localhost; production needs TLS and network isolation.
 - Not tested against PostgreSQL.
 - `attach_dossier` (in the contracts) and S3 storage are not built.
 - `/missing-documents` calls ClaimsManagement once per claim; fine for synthetic data only.
 - Idempotency keys never expire (contracts say 7 days).
-- Adjuster confirm/override write is not built.
 - HS256 dev tokens only; production should use an identity provider.
 - The audit log is a normal table, not tamper-proof.
 - Charter and architecture still say nothing is written before adjuster confirmation. The draft recommendation write is an exception to record there.

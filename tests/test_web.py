@@ -40,34 +40,38 @@ def keyed(app, name):
     return TestClient(app, headers={"X-Service-Key": KEYS[name]})
 
 
+def build_stack(root: Path):
+    """All four applications with the original and demo data, and the demo sign-ins."""
+    url = lambda name: f"sqlite:///{root}/{name}.db"
+    claims = claims_app(ClaimsSettings(url("c"), SECRET, KEYS))
+    seed_claims(claims.state.sessions)
+    demo_claims.seed(claims.state.sessions)
+    documents = documents_app(
+        DocumentSettings(url("d"), SECRET, root / "files", "unused",
+                         KEYS["gateway"], KEYS["documents"]),
+        claims_client=keyed(claims, "documents"))
+    demo_documents.seed(documents.state.sessions, root / "files")
+    policy = policy_app(
+        PolicySettings(url("p"), SECRET, "unused", KEYS["gateway"], KEYS["policy"]),
+        claims_client=keyed(claims, "policy"))
+    seed_policies(policy.state.sessions)
+    demo_policies.seed(policy.state.sessions)
+    gateway = create_app(
+        Settings(url("g"), SECRET, KEYS["gateway"], "unused", "unused", "unused"),
+        upstreams={"claims": keyed(claims, "gateway"),
+                   "documents": keyed(documents, "gateway"),
+                   "policy": keyed(policy, "gateway")})
+    passwords = load_passwords(root / "passwords")
+    seed_users(gateway.state.sessions, passwords)
+    return [claims, documents, policy, gateway], passwords
+
+
 class WebTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        root = Path(cls.tmp.name)
-        url = lambda name: f"sqlite:///{root}/{name}.db"
-        claims = claims_app(ClaimsSettings(url("c"), SECRET, KEYS))
-        seed_claims(claims.state.sessions)
-        demo_claims.seed(claims.state.sessions)
-        documents = documents_app(
-            DocumentSettings(url("d"), SECRET, root / "files", "unused",
-                             KEYS["gateway"], KEYS["documents"]),
-            claims_client=keyed(claims, "documents"))
-        demo_documents.seed(documents.state.sessions, root / "files")
-        policy = policy_app(
-            PolicySettings(url("p"), SECRET, "unused", KEYS["gateway"], KEYS["policy"]),
-            claims_client=keyed(claims, "policy"))
-        seed_policies(policy.state.sessions)
-        demo_policies.seed(policy.state.sessions)
-        gateway = create_app(
-            Settings(url("g"), SECRET, KEYS["gateway"], "unused", "unused", "unused"),
-            upstreams={"claims": keyed(claims, "gateway"),
-                       "documents": keyed(documents, "gateway"),
-                       "policy": keyed(policy, "gateway")})
-        cls.passwords = load_passwords(root / "passwords")
-        seed_users(gateway.state.sessions, cls.passwords)
-        cls.apps = [claims, documents, policy, gateway]
-        cls.claims = claims
+        cls.apps, cls.passwords = build_stack(Path(cls.tmp.name))
+        cls.claims, gateway = cls.apps[0], cls.apps[-1]
         cls.client = TestClient(gateway)
         cls.users = {}
         for email, _, role in DEMO_USERS:

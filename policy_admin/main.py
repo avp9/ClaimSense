@@ -5,7 +5,7 @@ import httpx
 from fastapi import Depends, FastAPI, Path, Query, Request
 from sqlalchemy import select
 
-from common.auth import ApiError, Principal, audit, current_principal
+from common.auth import ApiError, Principal, audit, current_principal, forbid
 from common.guard import ask_claims, claims_http_client
 from common.web import base_app
 
@@ -57,6 +57,19 @@ def create_app(settings: Settings | None = None,
             return list(session.scalars(select(ClauseRow)
                                         .where(ClauseRow.clause_id.in_(row.clause_ids))
                                         .order_by(ClauseRow.clause_id)))
+
+    @app.get("/policies/{policy_id}/holder")
+    def policy_holder(request: Request, policy_id: str = Path(pattern=r"^POL-\d{7}$"),
+                      principal: Principal = Depends(current_principal)):
+        """For registering a claim: does the policy exist, and whose is it? No policy wording."""
+        if principal.role != "intake":
+            forbid(request, principal)
+        with app.state.sessions() as session:
+            row = session.get(PolicyRow, policy_id)
+        if row is None:
+            not_found(request, principal, "No policy with that number.")
+        audit(request, principal.user_id, principal.role, "ok")
+        return {"holder_token": row.listed_driver_tokens[0] if row.listed_driver_tokens else None}
 
     @app.get("/claims/{claim_id}/policy", response_model=schemas.PolicyForClaim)
     def get_policy(request: Request, claim_id: str = ClaimId,

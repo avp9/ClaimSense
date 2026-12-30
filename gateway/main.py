@@ -14,6 +14,7 @@ from .assembler import assemble
 from .config import Settings, load_settings
 from .db import AuditRow, make_session_factory
 from .web_api import add_web_routes
+from .web_writes import add_write_web_routes
 
 ClaimId = Path(pattern=r"^CLM-\d{4}-\d{4}$")
 DocumentId = Path(pattern=r"^DOC-\d{4}-\d{2}$")
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None,
             forbid(request, principal)
 
     add_web_routes(app, settings.jwt_secret)
+    add_write_web_routes(app)
     for url, (name, media_type) in PAGES.items():
         app.add_api_route(url, lambda name=name, media_type=media_type: FileResponse(
             WEB / name, media_type=media_type, headers=PAGE_HEADERS), include_in_schema=False)
