@@ -170,3 +170,9 @@ Architectural decision log. Newest at the bottom. Each entry: date, decision, co
 - **Alternatives considered:** Letting the adjuster override cover dates or the payment limit with a reason.
 - **Reason:** The non-negotiable rules give dates and money to code. An override path would need its own approver.
 - **Not built:** document upload, editing a registered claim, reopening a decision, reassigning claims.
+
+## D-028 · 2026-12-29 · Monitoring lives in the gateway until there is a cloud deployment
+- **Decision:** Every service writes one JSON log line per request, under the request ID the gateway started. The gateway keeps request and AI review figures, checks four kinds of alarm every 30 seconds (service down, server errors, slow reviews, reviews falling back to rules) and shows them on an Operations page that only the auditor can open. The page holds totals, never claim or personal data. Confirm or override is worked out from the draft that existed when the adjuster decided.
+- **Context:** The statement of work asks for a dashboard with an alarm and an incident drill. CloudWatch is in the design but nothing is deployed.
+- **Alternatives considered:** Wait for CloudWatch; run a local Prometheus and Grafana; a separate monitoring service.
+- **Reason:** It can be built and drilled now, and the log lines can feed CloudWatch later. The cost is that nothing alarms if the gateway itself stops, and alarms notify nobody.

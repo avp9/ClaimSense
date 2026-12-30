@@ -93,6 +93,7 @@ function page(...content) {
       el("span", {class: "muted"}, `${session.user.name} · ${ROLES[session.user.role] || session.user.role}`),
       el("button", {onclick: () => { location.hash = ""; render(); }}, "Claims"),
       session.permissions.audit === "R" ? el("button", {onclick: () => { location.hash = "#/audit"; }}, "Audit log") : null,
+      session.permissions.audit === "R" ? el("button", {onclick: () => { location.hash = "#/ops"; }}, "Operations") : null,
       el("button", {onclick: signOut}, "Sign out")),
     el("main", null, ...content));
 }
@@ -342,6 +343,45 @@ async function showAudit() {
   page(el("h1", null, "Audit log"), card("Latest 200 requests", auditTable(items)));
 }
 
+const seconds = (ms) => ms === null ? "—" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+const percent = (share) => share === null ? "—" : `${Math.round(share * 100)}%`;
+
+async function showOps(current) {
+  const data = await get("/api/ops");
+  if (current !== view) return;
+  const q = data.requests, r = data.reviews, c = data.confirmations;
+  const active = data.alarms.filter((a) => !a.cleared_at);
+  page(el("h1", null, "Operations"),
+    el("div", {class: "card " + (active.length ? "alarm" : ""), role: "status"},
+      el("h2", null, active.length ? `${active.length} active alarm${active.length > 1 ? "s" : ""}` : "No active alarms"),
+      active.map((a) => el("p", null, el("strong", null, words(a.name)), " — ", a.detail, " ",
+        el("span", {class: "muted"}, `since ${when(a.raised_at)} UTC`)))),
+    card("Services", data.services.map((s) => el("p", null,
+      el("span", {class: "pill " + (s.up ? "approved" : "rejected")}, s.up ? "Up" : "Down"), " ", s.name))),
+    card(`Requests, last ${q.minutes} minutes`, facts([["Requests", q.count], ["Server errors", q.server_errors],
+      ["Error rate", percent(q.error_rate)], ["Median time", seconds(q.median_ms)], ["p95 time", seconds(q.p95_ms)]])),
+    card("AI reviews, last 20", r.count ? [facts([["Reviews", r.count],
+      ["Median time", `${seconds(r.median_ms)} (target ${seconds(data.targets.median_ms)})`],
+      ["p95 time", `${seconds(r.p95_ms)} (target ${seconds(data.targets.p95_ms)})`],
+      ["Input tokens", r.input_tokens], ["Output tokens", r.output_tokens], ["Redrafts", r.redrafts],
+      ["Fell back to rules", r.fallbacks], ["Model", r.models.join(", ")]]),
+      r.models.includes("fake-model") ? el("p", {class: "muted"},
+        "Includes the fake model: these times are not evidence for the latency target.") : null]
+      : el("p", {class: "muted"}, "No reviews recorded yet.")),
+    card("Adjuster confirmation", c ? facts([["Confirmed", c.confirmed], ["Overridden", c.overridden],
+      ["Rate", `${percent(c.rate)} (target ${percent(c.target)})`], ["Decided with no AI draft", c.no_recommendation]])
+      : el("p", {class: "muted"}, "Not available while ClaimsManagement is down.")),
+    card("Alarm history", data.alarms.length ? table(["Alarm", "Raised (UTC)", "Cleared (UTC)", "Detail"],
+      data.alarms.map((a) => el("tr", null, [words(a.name), when(a.raised_at),
+        a.cleared_at ? when(a.cleared_at) : "Active", a.detail].map((v) => el("td", null, v)))))
+      : el("p", {class: "muted"}, "None.")));
+  setTimeout(() => {  // refresh while the page is still the one on screen
+    if (session && current === view && location.hash === "#/ops") {
+      showOps(current).catch(() => render());
+    }
+  }, 15000);
+}
+
 let view = 0;
 async function render() {
   if (!session) return showLogin();
@@ -352,6 +392,7 @@ async function render() {
     if (claim) await showClaim(claim[1]);
     else if (location.hash === "#/audit") await showAudit();
     else if (location.hash === "#/new") await showNewClaim();
+    else if (location.hash === "#/ops") await showOps(current);
     else await showList();
     window.scrollTo(0, 0);
   } catch (problem) {

@@ -23,6 +23,7 @@ Start the services (`./start_all.sh` or `./up.sh`), then from the `ClaimSense` f
 
 ```bash
 python3 -m agents.run CLM-2024-2822
+python3 -m agents.run --all --save --model fake   # every assigned claim; fills the Operations page
 ```
 - `--save` stores the draft, with the model name and trace ID
 - `--model fake` costs nothing and sends nothing

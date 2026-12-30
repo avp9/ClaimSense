@@ -55,6 +55,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     add_write_routes(app)
 
+    @app.get("/ops/confirmations")
+    def confirmations(request: Request, principal: Principal = Depends(current_principal)):
+        """Counts only: how often the adjuster agreed with the draft in front of them."""
+        if request.state.caller != "gateway" or principal.role != "auditor":
+            forbid(request, principal)
+        counts = {"confirmed": 0, "overridden": 0, "no_recommendation": 0}
+        with request.app.state.sessions() as session:
+            for decision in session.scalars(select(AdjusterDecisionRow)).all():
+                seen = session.scalar(
+                    select(AgentRecommendationRow.outcome)
+                    .where(AgentRecommendationRow.claim_id == decision.claim_id,
+                           AgentRecommendationRow.created_at <= decision.decided_at)
+                    .order_by(AgentRecommendationRow.version.desc()).limit(1))
+                key = ("no_recommendation" if seen is None
+                       else "confirmed" if seen == decision.outcome else "overridden")
+                counts[key] += 1
+        audit(request, principal.user_id, principal.role, "ok")
+        return counts
+
     @app.get("/claims", response_model=schemas.ClaimList)
     def list_claims(request: Request, principal: Principal = Depends(current_principal),
                     limit: int = Query(20, ge=1, le=100), offset: int = Query(0, ge=0)):
