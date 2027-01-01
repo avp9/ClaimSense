@@ -21,7 +21,8 @@ def call(request: Request, principal: Principal, source: str, method: str, path:
     try:
         reply = request.app.state.upstreams[source].request(
             method, path, **kwargs,
-            headers={"Authorization": request.headers["authorization"], **(headers or {})})
+            headers={"Authorization": request.headers["authorization"],
+                     "X-Request-ID": request.state.request_id, **(headers or {})})
         if reply.status_code == 200:
             return reply
         error = reply.json() if reply.status_code in PASSED_ON else {}

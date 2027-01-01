@@ -34,6 +34,13 @@ class GatewayClient:
                 return None
             raise
 
+    def assigned_claims(self) -> list[str]:
+        page = self._call("GET", "/claims", params={"limit": 100})
+        return [item["ClaimID"] for item in page["items"]]
+
+    def report_review(self, body: dict) -> None:
+        self._call("POST", "/reviews", json=body)
+
     def save_recommendation(self, claim_id: str, body: dict, key: str) -> dict:
         return self._call("PUT", f"/claims/{claim_id}/agent-recommendation", json=body,
                           headers={"Idempotency-Key": key})

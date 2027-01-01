@@ -49,6 +49,9 @@ python3 -m evals.score --model fake --no-langsmith --repeats 1
 python3 -m agents.run CLM-2024-2822
 ```
 ```bash
+python3 -m agents.run --all --save --model fake
+```
+```bash
 python3 -m claims_management.tokens --user adj-1 --role adjuster
 ```
 ```bash
@@ -119,6 +122,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 - `gateway/access.py` is the access table. Apply it to every new response a user can reach (D-026).
 - Render claim and document text with `textContent` only, never as HTML.
 - Personal data stays out of the dossier; it comes from `/claims/{id}/records`.
+- Monitoring is in `gateway/ops.py` (D-028). Log with `log_event`, never with claim or personal data. Drill: `milestone2/07-incident-drill.md`.
 - Users and agents call only the gateway. It assembles the dossier and passes the draft write through.
 - Every service request needs the user's token and the caller's `X-Service-Key`. ClaimsManagement
   accepts gateway, documents and policy; only the gateway may write. The other two accept the gateway only.
@@ -129,7 +133,7 @@ Read `milestone1/DECISIONS.md` before changing architecture, and add a dated ent
 ## Known gaps
 - Every service holds the token-signing secret, so any of them could create a user token.
 - The model's decision quality is measured by `evals/score.py` (baseline in `evals/results/`), not enforced in CI.
-- Adjusters record a decision, but it is not compared with the AI recommendation (confirm/override rate).
+- Monitoring runs inside the gateway: nothing alarms if the gateway stops, and alarms notify nobody (D-028).
 - No document upload, claim editing, reopening or reassignment on the screens.
 - Service keys are shared secrets over plain HTTP on localhost; production needs TLS and network isolation.
 - Not tested against PostgreSQL.

@@ -25,7 +25,8 @@ def ask_claims(request: Request, principal: Principal, path: str, params=None) -
     try:
         reply = request.app.state.claims.get(
             path, params=params,
-            headers={"Authorization": request.headers["authorization"]})
+            headers={"Authorization": request.headers["authorization"],
+                     "X-Request-ID": request.state.request_id})
         if reply.status_code == 200:
             return reply.json()
         status = reply.status_code

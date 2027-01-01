@@ -58,3 +58,4 @@ form.action + form.action { margin-top: 24px; }
 .fields label:has(textarea) { grid-column: 1 / -1; }
 .fields input[type="checkbox"] { width: auto; }
 button:disabled { opacity: .5; cursor: default; }
+.card.alarm { border-color: #a52222; background: #fde7e7; }
