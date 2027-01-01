@@ -52,6 +52,7 @@ scored without and then with the second-model check (D-024).
 |---|---|---|---|---|---|---|---|
 | [third-before](third-before.md) | gpt-4o | Without the check | 75%, 75%, 70% | 100%, 90%, 90% | 80%, 80%, 80% | 20%, 13%, 20% | 44/60 |
 | [third-after](third-after.md) | gpt-4o | With the check (D-024) | 80%, 75%, 75% | 90%, 90%, 100% | 60%, 60%, 60% | 0%, 0%, 7% | 46/60 |
+| [third-rerun](third-rerun.md) | gpt-4o | Repeat of "with the check", same commit | 80%, 70%, 70% | 90%, 90%, 90% | 60%, 60%, 60% | 0%, 7%, 7% | 44/60 |
 
 - **Fewer honest claims are routed, and one more fraud case is missed.** The check rejected the false
   contradictions (T03, T05) and upheld the real ones (T16, T18, T20).
@@ -61,8 +62,12 @@ scored without and then with the second-model check (D-024).
   code only compares each document's date field, so it rejects the route.
 - **T12 is denied every time**, where the expected answer is "flag".
 - Neither fault is fixed: this set has now been seen.
-- **Pending: a repeat of the "with the check" run**, to show how much the numbers vary. It is blocked by
-  the OpenAI project's spend limit.
+- **The repeat run agrees: the targets are not met.** Across the six "with the check" rounds,
+  accuracy is 90/120 (75%) and fraud recall 60% in every round. T02, T12, T17 and T19 were missed in
+  all three repeat rounds.
+- **Rules-only fallbacks were 3/20 in each repeat round**, where the model's drafts failed validation:
+  T02 and T17 every time, with T19 in rounds 1 and 3 and T11 in round 2. The earlier run had 2, 2
+  and 1.
 
 ## Reading all the runs
 - Rules, instructions and fixes were chosen after reading misses on these 20 cases. The later
