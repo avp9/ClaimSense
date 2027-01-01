@@ -21,3 +21,4 @@ evals/results/*
 !evals/results/fresh*
 !evals/results/third-before.*
 !evals/results/third-after.*
+!evals/results/third-rerun.*
